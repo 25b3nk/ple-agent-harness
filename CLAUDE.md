@@ -9,6 +9,9 @@ Kaggle PLE hackathon entry. Personal project (GitHub `25b3nk`). Tracking note: `
 - `docs/adr/`: decisions. Add a new ADR (copy `000-template.md`) for any non-trivial design choice, ablation conclusion or model choice.
 - Upstream docs live in `../ple-bench/` (`README.md`, `kit/README.md`, `eval/README.md`, `docs/protocol.md`, `docs/models.md`, `docs/rules.md`). Check them before you guess at the protocol or the limits.
 
+## Testing
+Use the `ple-eval` skill (`.claude/skills/ple-eval/SKILL.md`) for any harness change or run. At minimum, `scripts/test.sh` must pass before you commit a harness change.
+
 ## Repos
 - `../ple-bench`: a clone of `google-research/ple`. It is the runner only: **never commit to it**. `git pull` there to pick up kit/task updates.
 - This repo: the entry. Required at the root: `submission.yaml`, `serve.py`, `harness.py`, `LICENSE` (Apache-2.0), and the unpacked `artifacts/`.

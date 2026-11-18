@@ -33,6 +33,19 @@ uv run python eval/run.py ../ple-agent-harness --env-file local.env             
 uv run python -m kit artifacts ../ple-agent-harness                                         # validate artifacts/
 ```
 
+## Testing
+
+The feedback loop has four tiers, cheapest first. The full rules are in `.claude/skills/ple-eval/SKILL.md`.
+
+| Tier | Command | Needs |
+|---|---|---|
+| 0 | `scripts/test.sh`: unit tests of the agent loop with a fake session and a scripted model | nothing (no Docker, no keys) |
+| 1 | `kit check`: build, smoke and MCP checks | Docker + model |
+| 2 | `eval/run.py --tasks <subset>`: real scores on a few tasks | model (+ judge) |
+| 3 | `eval/run.py`: full 29-task dev set, writes `artifacts/` | model + judge, hours |
+
+`scripts/summarize_run.py <run> [--compare <run>] [--log "<change>"]` prints score, tokens, time and cost per task, and appends each experiment to the results log in `docs/PLAN.md`.
+
 ## License
 
 Apache-2.0 (see `LICENSE`). `serve.py`, `harness.py` and `taskbridge.py` are derived from Google's PLE sample submissions and keep their original copyright headers.
