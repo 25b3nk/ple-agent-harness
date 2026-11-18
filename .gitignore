@@ -1,0 +1,16 @@
+# Keys for local runs (--env-file local.env): never committed.
+.env
+*.env
+
+# Output of local dev-set runs (eval/run.py).
+/runs/
+
+# Python and uv.
+__pycache__/
+*.py[cod]
+.venv/
+
+
+# uv lockfile (uv run creates one in this clone).
+uv.lock
+# local.env lives in ../ple-bench, never here. artifacts/ MUST be committed (unpacked, no LFS).

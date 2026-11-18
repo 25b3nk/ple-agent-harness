@@ -1,0 +1,38 @@
+# ple-agent-harness
+
+An autonomous agent harness for [Physical-Engineering's Last Exam (PLE)](https://github.com/google-research/ple): 85 long-horizon structural, civil, electrical and mechanical engineering tasks, graded by scripted checks and an LLM rubric judge.
+
+This is an entry for the Kaggle hackathon [Google - Agent Harness on Physical-Engineering's Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam).
+
+> **Status:** scaffolding. The harness is still the unmodified `minimal` baseline from the PLE repo, split into `serve.py` and `harness.py`. No dev-set results yet.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `submission.yaml` | Model (`model_api`), build (`install`) and start (`serve`) commands |
+| `serve.py` | Entry point: serves the PLE WebSocket protocol on `$PORT` |
+| `harness.py` | The agent loop (`solve(session)`) and its tools |
+| `taskbridge.py` | PLE serve-protocol library, vendored unchanged from the PLE samples |
+| `artifacts/` | Dev-set outputs from `eval/run.py` (committed for submission) |
+| `docs/PLAN.md` | Plan, milestones and the submission checklist |
+| `docs/adr/` | Architecture decision records |
+
+## Running it
+
+The PLE benchmark repo is cloned as a sibling at `../ple-bench`. All commands run from there.
+
+```bash
+cd ../ple-bench
+uv tool install harbor==0.20.0 --with websockets   # once
+
+# Keys (HF_TOKEN, MODEL_PROXY_* or a personal model key, JUDGE_*) go in ple-bench/local.env, never in this repo
+uv run python -m kit check ../ple-agent-harness --env-file local.env                        # build + smoke + MCP checks
+uv run python eval/run.py ../ple-agent-harness --env-file local.env --tasks wind-diaphragm-shear   # one task
+uv run python eval/run.py ../ple-agent-harness --env-file local.env                         # full dev set -> artifacts/
+uv run python -m kit artifacts ../ple-agent-harness                                         # validate artifacts/
+```
+
+## License
+
+Apache-2.0 (see `LICENSE`). `serve.py`, `harness.py` and `taskbridge.py` are derived from Google's PLE sample submissions and keep their original copyright headers.
