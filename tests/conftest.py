@@ -24,6 +24,8 @@ def model(monkeypatch):
     return None
 
   monkeypatch.setattr(harness.asyncio, "sleep", no_sleep)
+  # Loop tests script one final answer; the confirm step has its own tests.
+  monkeypatch.setattr(harness, "CONFIRM_FINISH", False)
 
   def install(script):
     fake = FakeModel(script)

@@ -54,6 +54,15 @@ CUT_KEEP = 1000  # characters a tool result keeps once the context is full
 # times in a row an empty or cut-off reply gets a "continue" before the run
 # stops
 MAX_NUDGES = 3
+# Asked when the model answers without a tool call before the wrap-up: some
+# models (MiniMax-M3.1-Flash in our runs) announce the next step in plain text
+# ("Now I'll build the solver") and would otherwise end the task there.
+CONFIRM_FINISH = os.environ.get("CONFIRM_FINISH", "1") != "0"
+CONFIRM = {
+    "role": "user",
+    "content": "Is the task finished? If every deliverable is written where the task asks and you have "
+    "checked it, reply with your final summary and no tool call. Otherwise continue the work with a tool call.",
+}
 # lower it for a small context window
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
 # Claude caches a prompt prefix only when marked with cache_control. Each call
@@ -69,7 +78,12 @@ CACHE_MARK = "claude" in MODEL.lower()
 # idle limit. MODEL_TIMEOUT_SEC lowers it for a provider that can stall
 # silently (a timed-out call is retried like a dropped connection).
 MODEL_TIMEOUT_SEC = float(os.environ.get("MODEL_TIMEOUT_SEC", "1800"))
-client = openai.AsyncOpenAI(max_retries=5, timeout=MODEL_TIMEOUT_SEC)
+# MODEL_MAX_RETRIES caps the SDK's silent retries, so a stalled call reaches
+# recover(), which logs it.
+MODEL_MAX_RETRIES = int(os.environ.get("MODEL_MAX_RETRIES", "5"))
+client = openai.AsyncOpenAI(
+    max_retries=MODEL_MAX_RETRIES, timeout=MODEL_TIMEOUT_SEC
+)
 
 SYSTEM = """You are an expert engineer working on a task in a Linux container with no internet access. Your tools \
 act inside it, and bash starts in {workdir}. Read the task and the files it points to before you start. Compute with \
@@ -296,6 +310,7 @@ async def solve(session):
   ]
   # head: the start of an answer cut off at the output limit
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
+  asked = False  # CONFIRM sent since the last tool call
   while True:
     left = session.time_left()  # None when the task has no time limit
     wrap_up = left is not None and left < WRAP_UP_SEC
@@ -341,8 +356,14 @@ async def solve(session):
     # endpoint's own fields.
     turn = message.model_dump(exclude_none=True)
     if wrap_up or not message.tool_calls:
-      if wrap_up or (message.content and not cut) or nudges == MAX_NUDGES:
+      if wrap_up or nudges == MAX_NUDGES:
         return session.final_message
+      if message.content and not cut:
+        if asked or not CONFIRM_FINISH:
+          return session.final_message
+        asked, head = True, ""
+        messages.extend([turn, dict(CONFIRM)])
+        continue
       nudges, head = nudges + 1, text
       if message.content:  # cut off at the output limit
         messages.append(turn)
@@ -355,7 +376,7 @@ async def solve(session):
           ),
       })
       continue
-    nudges, head = 0, ""
+    nudges, head, asked = 0, "", False
     messages.append(turn)
     for call in turn["tool_calls"]:
       await session.log(

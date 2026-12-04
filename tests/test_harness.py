@@ -180,3 +180,26 @@ def test_gives_up_after_max_nudges(model):
   model([reply("")] * (harness.MAX_NUDGES + 1))
   s = FakeSession()
   assert run(harness.solve(s)) == ""
+
+
+# --- confirm before finishing -------------------------------------------------
+
+
+def test_text_reply_is_confirmed_before_finishing(model, monkeypatch):
+  monkeypatch.setattr(harness, "CONFIRM_FINISH", True)
+  fake = model([reply("Now I'll build the solver."),
+                reply(tool_calls=[("bash", {"command": "ls"})]),
+                reply("Done: memo at /app/out.md"),
+                reply("Summary: memo at /app/out.md")])
+  s = FakeSession()
+  assert run(harness.solve(s)) == "Summary: memo at /app/out.md"
+  asks = [r["messages"][-1]["content"] for r in fake.requests
+          if r["messages"][-1]["role"] == "user"]
+  assert sum("Is the task finished?" in a for a in asks) == 2
+
+
+def test_confirm_not_asked_during_wrap_up(model, monkeypatch):
+  monkeypatch.setattr(harness, "CONFIRM_FINISH", True)
+  fake = model([reply("summary")])
+  assert run(harness.solve(FakeSession(clock=[10]))) == "summary"
+  assert len(fake.requests) == 1
