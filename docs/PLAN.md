@@ -50,3 +50,4 @@ Get into the Stage 2 top 100 with a well-argued Writeup, and land on the score-c
 | Date | Change | Model | Tasks | Score | Tokens / cost | Notes |
 |---|---|---|---|---|---|---|
 | — | baseline (`minimal`) | — | — | — | — | not run yet |
+| 2026-12-04 | baseline (`minimal`), 30-min call timeout | MiniMax-M3.1-Flash (local only) | wind-diaphragm-shear | none (cancelled) | 187 steps, 39.3M in (38.9M cached), 290k out, about $0.82 | Killed by a 2-h wrapper timeout on the run command (task limit is 6 h); all 5 deliverables were written but the trial can't be regraded. One call stalled silently for 30 min. Context about 210k tokens per call by the end. |
