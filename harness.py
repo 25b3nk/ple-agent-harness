@@ -63,6 +63,27 @@ CONFIRM = {
     "content": "Is the task finished? If every deliverable is written where the task asks and you have "
     "checked it, reply with your final summary and no tool call. Otherwise continue the work with a tool call.",
 }
+# Asked once, when the model first says it is finished. In our first scored run
+# the model checked that its files were complete and that its numbers matched
+# its own analysis, but not that every requirement in the documents was met and
+# recorded, so a design that worked numerically was still not acceptable.
+SELF_REVIEW = os.environ.get("SELF_REVIEW", "1") != "0"
+REVIEW_MIN_SEC = 1200  # skip the review with less time than this left
+REVIEW = {
+    "role": "user",
+    "content": """Before you finish, review the deliverables as an independent checker who did not produce them.
+1. Read the task statement and the governing documents again, not your notes. List every requirement they set: \
+limits, spacing and detailing rules, allowed choices, required content and format. Save the list to a scratch file \
+outside the deliverables.
+2. For each requirement, open the deliverable and test the delivered values with code: limit, actual value, pass or \
+fail. Check every item and every load case, not only the governing one.
+3. If the task asks for requirements, sources or assumptions to be recorded, check that each requirement on your list \
+is recorded there, cited to the current document and clause.
+4. Fix every failure and every missing record, regenerate the deliverables that depend on it, and repeat the checks \
+that the fix could affect. A requirement that must hold comes before cost or any other objective.
+Start now with a tool call. When nothing fails, reply with your final summary, and name anything you could not make \
+pass.""",
+}
 # lower it for a small context window
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
 # Claude caches a prompt prefix only when marked with cache_control. Each call
@@ -311,6 +332,7 @@ async def solve(session):
   # head: the start of an answer cut off at the output limit
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   asked = False  # CONFIRM sent since the last tool call
+  reviewed = False  # REVIEW sent (once per task)
   while True:
     left = session.time_left()  # None when the task has no time limit
     wrap_up = left is not None and left < WRAP_UP_SEC
@@ -359,11 +381,21 @@ async def solve(session):
       if wrap_up or nudges == MAX_NUDGES:
         return session.final_message
       if message.content and not cut:
-        if asked or not CONFIRM_FINISH:
-          return session.final_message
-        asked, head = True, ""
-        messages.extend([turn, dict(CONFIRM)])
-        continue
+        head = ""
+        if CONFIRM_FINISH and not asked:
+          asked = True
+          messages.extend([turn, dict(CONFIRM)])
+          continue
+        if (
+            SELF_REVIEW
+            and not reviewed
+            and (left is None or left > REVIEW_MIN_SEC)
+        ):
+          reviewed, asked = True, False
+          await session.log("self-review started")
+          messages.extend([turn, dict(REVIEW)])
+          continue
+        return session.final_message
       nudges, head = nudges + 1, text
       if message.content:  # cut off at the output limit
         messages.append(turn)

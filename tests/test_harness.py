@@ -203,3 +203,45 @@ def test_confirm_not_asked_during_wrap_up(model, monkeypatch):
   fake = model([reply("summary")])
   assert run(harness.solve(FakeSession(clock=[10]))) == "summary"
   assert len(fake.requests) == 1
+
+
+# --- self-review before finishing ----------------------------------------------
+
+
+def count_asks(fake, text):
+  """How often a user message containing `text` is in the final conversation."""
+  return sum(text in m["content"] for m in fake.requests[-1]["messages"]
+             if m["role"] == "user")
+
+
+def test_review_runs_once_after_the_model_confirms(model, monkeypatch):
+  monkeypatch.setattr(harness, "CONFIRM_FINISH", True)
+  monkeypatch.setattr(harness, "SELF_REVIEW", True)
+  fake = model([reply("Now I'll build the solver."),  # announcement: confirm
+                reply(tool_calls=[("bash", {"command": "build"})]),
+                reply("Done."),  # confirm
+                reply("Yes, finished."),  # review
+                reply(tool_calls=[("bash", {"command": "check"})]),
+                reply("All checks pass."),  # confirm, no second review
+                reply("Final summary.")])
+  s = FakeSession()
+  assert run(harness.solve(s)) == "Final summary."
+  assert s.commands == ["build", "check"]
+  assert count_asks(fake, "independent checker") == 1
+  assert count_asks(fake, "Is the task finished?") == 3
+  assert "self-review started" in s.logs
+
+
+def test_review_works_without_confirm(model, monkeypatch):
+  monkeypatch.setattr(harness, "SELF_REVIEW", True)
+  fake = model([reply("Done."), reply("Reviewed.")])
+  assert run(harness.solve(FakeSession())) == "Reviewed."
+  assert count_asks(fake, "independent checker") == 1
+
+
+def test_review_skipped_when_time_is_short(model, monkeypatch):
+  monkeypatch.setattr(harness, "SELF_REVIEW", True)
+  fake = model([reply("Done.")])
+  clock = [harness.REVIEW_MIN_SEC - 1]
+  assert run(harness.solve(FakeSession(clock=clock))) == "Done."
+  assert len(fake.requests) == 1

@@ -7,7 +7,7 @@ can assert on what the harness sent (messages, tool_choice, ...).
 
 import json
 
-import httpx
+import httpx2 as httpx  # the HTTP library openai 3.x depends on
 import openai
 from openai.types.chat import ChatCompletion
 
