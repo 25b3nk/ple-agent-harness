@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A minimal harness: one model, three tools, one loop.
+"""A minimal harness: one model, three tools (four with MCP servers), one loop.
 
 The model gets the task and three tools that act in the task container. Each
 tool call runs there and its result goes back to the model, until the model
@@ -24,6 +24,7 @@ import json
 import os
 import re
 
+import mcptools
 import openai
 import taskbridge
 
@@ -220,7 +221,7 @@ def marked(messages):
   return out
 
 
-async def run_tool(session, fn):
+async def run_tool(session, fn, servers=None):
   """Executes a single tool call in the task container and returns its output.
 
   Rewrites `fn["arguments"]` as canonical JSON (or `"{}"` if invalid) so the
@@ -230,6 +231,7 @@ async def run_tool(session, fn):
   Args:
     session: Active `taskbridge.Session` connected to the task container.
     fn: Function-call dictionary containing `name` and `arguments`.
+    servers: The task's `mcptools.Servers`, if it has any.
 
   Returns:
     The clipped tool output or error string to send back to the model.
@@ -258,6 +260,10 @@ async def run_tool(session, fn):
       return (
           f"wrote {await session.write_file(args['path'], args['content'])}"
           f" bytes to {args['path']}"
+      )
+    if name == "mcp_call" and servers:
+      return clip(
+          await servers.call(args["server"], args["tool"], args["arguments"])
       )
     return f"error: there is no tool named {name}"
   # ValueError: content with an unpaired surrogate
@@ -341,8 +347,13 @@ async def solve(session):
   Returns:
     The final summary message from the model.
   """
+  system, tools = SYSTEM.format(workdir=session.workdir), TOOLS
+  servers = mcptools.Servers(session)
+  if servers:
+    system += await servers.catalogue()
+    tools = [*TOOLS, mcptools.TOOL]
   messages = [
-      {"role": "system", "content": SYSTEM.format(workdir=session.workdir)},
+      {"role": "system", "content": system},
       {"role": "user", "content": session.instruction},
   ]
   # head: the start of an answer cut off at the output limit
@@ -359,7 +370,7 @@ async def solve(session):
           client.chat.completions.create(
               model=MODEL,
               messages=marked(messages),
-              tools=TOOLS,
+              tools=tools,
               tool_choice="none" if wrap_up else "auto",
               reasoning_effort=EFFORT,
               max_completion_tokens=MAX_OUTPUT_TOKENS,
@@ -438,7 +449,7 @@ async def solve(session):
       await session.log(
           f"{call['function']['name']} {call['function']['arguments'][:200]}"
       )
-      content = await run_tool(session, call["function"])
+      content = await run_tool(session, call["function"], servers)
       messages.append(
           {"role": "tool", "tool_call_id": call["id"], "content": content}
       )
