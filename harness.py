@@ -63,27 +63,43 @@ CONFIRM = {
     "content": "Is the task finished? If every deliverable is written where the task asks and you have "
     "checked it, reply with your final summary and no tool call. Otherwise continue the work with a tool call.",
 }
-# Asked once, when the model first says it is finished. In our first scored run
-# the model checked that its files were complete and that its numbers matched
-# its own analysis, but not that every requirement in the documents was met and
-# recorded, so a design that worked numerically was still not acceptable.
+# Run once, when the model first says it is finished. The review starts a new
+# conversation: in our first run with a review in the same conversation, the
+# model wrote a checker that reused its own reading of the documents, so every
+# check passed while a count and two units were wrong. A new conversation also
+# drops the long history that every later call would send again.
 SELF_REVIEW = os.environ.get("SELF_REVIEW", "1") != "0"
 REVIEW_MIN_SEC = 1200  # skip the review with less time than this left
-REVIEW = {
-    "role": "user",
-    "content": """Before you finish, review the deliverables as an independent checker who did not produce them.
-1. Read the task statement and the governing documents again, not your notes. List every requirement they set: \
-limits, spacing and detailing rules, allowed choices, required content and format. Save the list to a scratch file \
-outside the deliverables.
-2. For each requirement, open the deliverable and test the delivered values with code: limit, actual value, pass or \
+REVIEW = """Another engineer has done the task below and says it is finished. You are the independent checker: find what \
+is wrong in the deliverables and fix it.
+
+<task>
+{instruction}
+</task>
+
+<engineer_summary>
+{summary}
+</engineer_summary>
+
+The summary and the engineer's notes, scripts and checks are claims, not evidence. Take every requirement and value \
+from the task and its documents. You may reuse the engineer's scripts to regenerate deliverables, but not to decide \
+whether they are right.
+1. Read the task and the governing documents. List every requirement they set: limits, spacing and detailing rules, \
+allowed choices, required content and format. Copy the exact wording with its document and clause. Save the list to a \
+scratch file outside the deliverables.
+2. Open each deliverable and test the delivered values against that wording with code: limit, actual value, pass or \
 fail. Check every item and every load case, not only the governing one.
-3. If the task asks for requirements, sources or assumptions to be recorded, check that each requirement on your list \
+3. Check units. For each numeric column or field, compare the unit its header, template or document asks for with the \
+size of the values in it. Recompute at least one value per column by hand from the source data, in that unit.
+4. Recompute every count from the wording of its rule. For items at a maximum spacing, decide whether both ends need \
+one: n gaps need n + 1 items. If a rule can be read two ways, use the reading that satisfies both, unless the \
+documents say otherwise.
+5. If the task asks for requirements, sources or assumptions to be recorded, check that each requirement on your list \
 is recorded there, cited to the current document and clause.
-4. Fix every failure and every missing record, regenerate the deliverables that depend on it, and repeat the checks \
-that the fix could affect. A requirement that must hold comes before cost or any other objective.
-Start now with a tool call. When nothing fails, reply with your final summary, and name anything you could not make \
-pass.""",
-}
+6. Fix every failure and every missing record at its source, regenerate all deliverables that depend on it, and repeat \
+the checks that the fix could affect. A requirement that must hold comes before cost or any other objective.
+Start now with a tool call. When nothing fails, reply with the final summary for the whole task: each deliverable, \
+where it is, the key results, and anything you could not make pass."""
 # lower it for a small context window
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
 # Claude caches a prompt prefix only when marked with cache_control. Each call
@@ -332,7 +348,7 @@ async def solve(session):
   # head: the start of an answer cut off at the output limit
   nudges, head, waits = 0, "", iter(RETRY_WAITS)
   asked = False  # CONFIRM sent since the last tool call
-  reviewed = False  # REVIEW sent (once per task)
+  reviewed = False  # review conversation started (once per task)
   while True:
     left = session.time_left()  # None when the task has no time limit
     wrap_up = left is not None and left < WRAP_UP_SEC
@@ -393,7 +409,15 @@ async def solve(session):
         ):
           reviewed, asked = True, False
           await session.log("self-review started")
-          messages.extend([turn, dict(REVIEW)])
+          messages = [
+              messages[0],
+              {
+                  "role": "user",
+                  "content": REVIEW.format(
+                      instruction=session.instruction, summary=text
+                  ),
+              },
+          ]
           continue
         return session.final_message
       nudges, head = nudges + 1, text

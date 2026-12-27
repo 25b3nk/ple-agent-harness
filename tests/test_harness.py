@@ -228,8 +228,21 @@ def test_review_runs_once_after_the_model_confirms(model, monkeypatch):
   assert run(harness.solve(s)) == "Final summary."
   assert s.commands == ["build", "check"]
   assert count_asks(fake, "independent checker") == 1
-  assert count_asks(fake, "Is the task finished?") == 3
+  assert count_asks(fake, "Is the task finished?") == 1  # only the review's own
   assert "self-review started" in s.logs
+
+
+def test_review_starts_a_new_conversation(model, monkeypatch):
+  monkeypatch.setattr(harness, "SELF_REVIEW", True)
+  fake = model([reply(tool_calls=[("bash", {"command": "build"})]),
+                reply("Built {it}, 3 embeds."), reply("Reviewed.")])
+  s = FakeSession(instruction="Design {x} per the spec.")
+  assert run(harness.solve(s)) == "Reviewed."
+  sent = fake.requests[-1]["messages"]
+  assert [m["role"] for m in sent] == ["system", "user"]
+  # braces in the task or summary are passed through as they are
+  assert "Design {x} per the spec." in sent[1]["content"]
+  assert "Built {it}, 3 embeds." in sent[1]["content"]
 
 
 def test_review_works_without_confirm(model, monkeypatch):
