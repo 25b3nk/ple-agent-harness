@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-31T17:36:42Z",
+  "harness": {
+    "name": "ple-agent-harness",
+    "model_api": "google-cloud/gemini-3.8-flash",
+    "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+    "files": {
+      ".claude/skills/ple-eval/SKILL.md": "100644 ef1396e64b1bcc12f664fb087e943e03e98f65b3",
+      ".gitignore": "100644 05825213080312079ee7a476f187645eaff7dd80",
+      "CLAUDE.md": "100644 265e2c316e491fff6f6c96ef98294bbb055df6a5",
+      "LICENSE": "100644 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "README.md": "100644 e725f3340727b6e1987a57c2d2dd75e7808eb61a",
+      "docs/PLAN.md": "100644 3a79f50c38e961fd2432bdac8803e033c9547b7e",
+      "docs/adr/000-template.md": "100644 51776e4895b11075078ed7c46eeec1aa6efe019d",
+      "docs/adr/001-start-from-minimal.md": "100644 5b48eda34f8f0d302a7f81ecd5778070ecd42a00",
+      "harness.py": "100644 3e3e4b334451eafe16dfb74b244a646032b3d8e1",
+      "mcptools.py": "100644 9a70b06d3327b3b8b8ced6293d52e1eb626c9097",
+      "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
+      "scripts/summarize_run.py": "100755 f61f508e186cc1d5ee6118b38a82f5a861d742dc",
+      "scripts/test.sh": "100755 316f74ed9b1d67cafcc02d4bef08c9f86c737a63",
+      "serve.py": "100644 26331db56b7afaf25ef20a03a0827a9a193f97d7",
+      "submission.yaml": "100644 b5fdd371cc12426075b431c11f8dcaa1d111757b",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40",
+      "tests/conftest.py": "100644 3e993a51f29bdc965078d81472501241bdf88e3c",
+      "tests/fakes.py": "100644 32729eab8afd8fe0a48fb4b46ce453430a5ced71",
+      "tests/test_entry.py": "100644 36d9cc7ea06f3e3ce7b8e072d7b442abaa956726",
+      "tests/test_harness.py": "100644 b850e7d953bab655d9003ed0245133790a7a93ce",
+      "tests/test_mcp.py": "100644 3ed5779c51b2b64f530a144fdd488118a7074cc3",
+      "tests/test_summarize.py": "100644 0dfd58138057419cc136ee3bc8f2be9c31addbf5"
+    },
+    "commit": "7fb0d1961d0bffa5043256ba2c1ed0e22d25b802",
+    "dirty": false
+  },
+  "tasks": {
+    "wind-diaphragm-shear": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "run": "flash-20261227",
+      "trial": "wind-diaphragm-shear__Po2vnD4",
+      "ended": "ok",
+      "reward": 0.212698,
+      "tree": "481e796fe644c8159f5a1ca8ffa2c8d9823fceb91e58d42523d0e950c35dcdcb",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "a81dae532c70cd1a91b527a27c95dfd4082b01ec"
+      },
+      "final_message": "04d4b43d3ea1fbb012cbb9e9e72cd0212b0c52b5",
+      "deleted": [],
+      "skipped": []
+    },
+    "cooling-water-flush-plan": {
+      "run": "flash5-20261231",
+      "trial": "cooling-water-flush-plan__ce4rSqp",
+      "ended": "ok",
+      "reward": 0.247222,
+      "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__mechanical_task5_pcw_flush_mop__blind/output/submission.zip": "cf6d4ea44dc67caaa93d2a16bad6702e05d5a1c8"
+      },
+      "final_message": "be6d0290b36ed371b5f5e4fbc70c21d294ad30f8",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-hall-device-takeoff": {
+      "run": "flash5-20261231",
+      "trial": "data-hall-device-takeoff__5REpNgK",
+      "ended": "ok",
+      "reward": 0.191304,
+      "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__electrical_task17_ec_0205_d100__blind/output/submission.zip": "41066d6cf6ef8fdca7eb0db1f4a3f30775aafc7c"
+      },
+      "final_message": "a6de0ea9c19f7996a26374eff4ea5e8f1f656067",
+      "deleted": [],
+      "skipped": []
+    },
+    "mv-conveyance-study": {
+      "run": "flash5-20261231",
+      "trial": "mv-conveyance-study__LD3AWvq",
+      "ended": "ok",
+      "reward": 0.241349,
+      "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip": "d6512c7adbf6561a8185100e6275d872d0ffd7c3"
+      },
+      "final_message": "3b333a9faf68e07be29f0baf4b801ca47f10483c",
+      "deleted": [],
+      "skipped": []
+    },
+    "roof-deck-design": {
+      "run": "flash5-20261231",
+      "trial": "roof-deck-design__QkEztGs",
+      "ended": "ok",
+      "reward": 0.295238,
+      "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task7_roof_deck_design__blind/output/submission.zip": "089ddc959ab4123378ee738f762b5a1becd50afb"
+      },
+      "final_message": "535844044bd422fc114be165a8d725fa0592a3cd",
+      "deleted": [],
+      "skipped": []
+    },
+    "seismic-diaphragm-shear": {
+      "run": "flash5-20261231",
+      "trial": "seismic-diaphragm-shear__56K26gw",
+      "ended": "ok",
+      "reward": 0.282353,
+      "tree": "5238ca86f56e7497751e69945703b046737e2736c4f8acd851c064aed0eb679b",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task6_seismic_diaphragm_shear__blind/output/submission.zip": "2122027a733acb58e2501d1673f786c548fd70e1"
+      },
+      "final_message": "74a834bf403ff9786e8f4a22fc9280ccf917a292",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
