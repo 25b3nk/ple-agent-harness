@@ -1,6 +1,10 @@
-# The gate never opened: an agent that does the engineering but loses the paperwork
+# The gate never opened: good engineering, lost paperwork
 
-**Commit:** `[40-CHARACTER SHA]` · **Model:** `google-cloud/gemini-3.8-flash` · **Dev tasks run:** 6 of 29
+- **Repo:** https://github.com/25b3nk/ple-agent-harness
+- **Commit SHA:** `[40-CHARACTER SHA]`
+- **Primary model_api:** `google-cloud/gemini-3.8-flash`
+- **Other model tested:** MiniMax-M3.1-Flash (personal API key, local runs only)
+- **Dev score:** 0.247 mean on the 6 tasks run, 0.051 over all 29 (missing tasks count as 0) | $8.75/task | 71 min/task
 
 ## Headline finding
 
@@ -10,19 +14,21 @@ The surprise was why. In my first Gemini run of `seismic-diaphragm-shear`, the g
 
 Two attempts to fix this with more checking gained at most 0.01. What I learned is mostly about why checking failed.
 
-## The harness
+## 1. Insights and failures
 
-![Figure 1: architecture](fig1-architecture.png)
+### 1.1 Failure breakdown
 
-It is a small loop around one model with four tools: run a command, read a file, write a file, view an image. A fifth tool appears when a task brings its own tool server. Three choices matter:
+![Figure 1: failure breakdown](fig3-failures.png)
 
-1. **Confirm before finishing.** A reply without a tool call normally ends a run. The harness first asks whether the task is really finished.
-2. **Review in a fresh conversation.** When the model says it is done, a new conversation starts with only the task and the final summary. It is told that the summary is a claim, not evidence, and must find and fix errors.
-3. **Survive long runs.** Failed calls are retried, old tool results are trimmed when the context is full, and the model is asked to wrap up four minutes before the limit.
+Four graders report enough detail to sort the failures of the submitted runs:
 
-Nothing in the harness depends on a task's name or a grader's checks.
+- **Unrecorded requirements** appear in all four. In `mv-conveyance-study`, 24 of 39 must-pass requirements were missing from the register. In the seismic task, six must-pass checks were voided this way in every scenario.
+- **Wrong numbers** also appear in all four. In `roof-deck-design`, a zone's gravity load was reported as 56 psf and re-derived as 104 psf. The seismic design was cheaper than in the first run, but its wall base anchors were overloaded in six of seven scenarios.
+- **Format errors** were minor.
 
-## What I tried, and what happened
+The other two graders return almost no detail, so I leave them unsorted.
+
+### 1.2 Ablations
 
 Each row is one run, so differences of a few hundredths may be noise.
 
@@ -36,9 +42,9 @@ Each row is one run, so differences of a few hundredths may be noise.
 
 **Asking "are you finished?" was the only clear win.** MiniMax sometimes announced its next step in plain text ("Now I'll build the solver") and stopped, leaving no deliverables. One question fixed it.
 
-**The first self-review agreed with itself.** It raised correct register entries, but its own checker reported 127 passes and 0 failures on a design that failed in every scenario. It had reused the author's reading of the documents: one embed too few per panel, and line loads in kip/ft under a plf heading. I moved the review to a fresh conversation and told it to check units and recount from the rule's wording. Both errors were gone in the next run, although that run also changed model, so it is not a clean comparison.
+**The first self-review agreed with itself.** Its own checker reported 127 passes and 0 failures on a design that failed in every scenario. It had reused the author's reading of the documents: one embed too few per panel, and line loads in kip/ft under a plf heading. I moved the review to a fresh conversation and told it to check units and recount from the rule's wording. Both errors were gone in the next run, although that run also changed model, so it is not a clean comparison.
 
-**The requirement sweep covered everything and found nothing.** After the seismic result, I added a step that reads the documents one by one and lists every requirement. Code then sends the model back if a document was skipped or an item is unresolved. It reported 37 of 37 documents covered with nothing open. Must-pass requirements credited went from 70% to 67%, and the same four checks failed again. Three as-built opening sizes had been merged into one row with no dimensions, and capacities read from vendor tables were never listed. This run's design was also weaker: wall base anchors reached 37.1 kip of uplift against a 33.0 kip limit in the first scenario. I did not merge it.
+**The requirement sweep covered everything and found nothing.** After the seismic result, I added a step that reads the documents one by one and lists every requirement. Code then sends the model back if a document was skipped or an item is unresolved. It reported 37 of 37 documents covered with nothing open. Must-pass requirements credited went from 70% to 67%, and the same four checks failed again. Three as-built opening sizes had been merged into one row with no dimensions, and capacities read from vendor tables were never listed.
 
 The lesson: **code can prove that an agent opened every document, but not that it noticed what was in it.**
 
@@ -56,19 +62,19 @@ The lesson: **code can prove that an agent opened every document, but not that i
 
 Three scores rose and three fell. `mv-conveyance-study` is a useful control: it gained 0.020 without viewing a single image, so changes of that size are noise. The two tasks that depend most on scans and drawings, cooling water and data hall, both improved, but one run each cannot prove the tool did it. I submit this version because it scored no worse and used 12% fewer tokens, most of that saving from cooling water.
 
-## Where the marks went
+## 2. Architecture and reasoning
 
-![Figure 3: failure breakdown](fig3-failures.png)
+![Figure 2: architecture](fig1-architecture.png)
 
-Four graders report enough detail to sort the failures of the submitted runs:
+It is a small loop around one model with four tools: run a command, read a file, write a file, view an image. A fifth tool appears when a task brings its own tool server. Three choices matter:
 
-- **Unrecorded requirements** appear in all four. In `mv-conveyance-study`, 24 of 39 must-pass requirements were missing from the register. In the seismic task, six must-pass checks were voided this way in every scenario.
-- **Wrong numbers** also appear in all four. In `roof-deck-design`, a zone's gravity load was reported as 56 psf and re-derived as 104 psf. The seismic design was cheaper than in the first run, but its wall base anchors were overloaded in six of seven scenarios.
-- **Format errors** were minor.
+1. **Confirm before finishing.** A reply without a tool call normally ends a run. The harness first asks whether the task is really finished.
+2. **Review in a fresh conversation.** When the model says it is done, a new conversation starts with only the task and the final summary. It is told that the summary is a claim, not evidence, and must find and fix errors.
+3. **Survive long runs.** Failed calls are retried, old tool results are trimmed when the context is full, and the model is asked to wrap up four minutes before the limit.
 
-The other two graders return almost no detail, so I leave them unsorted.
+Nothing in the harness depends on a task's name or a grader's checks.
 
-## One run beside an engineer's workflow
+### One run beside an engineer's workflow
 
 I am a software engineer, not a licensed structural engineer. The right-hand side is my understanding of ordinary practice and has not been reviewed by a licensed engineer. The run is the first Gemini run of `seismic-diaphragm-shear`, 197 steps in 110 minutes. It predates `view_image`, so its trajectory is in the git history, not in the submitted `artifacts/`. I chose it because its design was feasible and it still earned nothing for design.
 
@@ -86,9 +92,9 @@ Two differences explain most of the lost marks.
 
 **The final check compared the agent with itself.** Near the end it printed "ALL VERIFICATION CHECKS PASSED SUCCESSFULLY". That script confirmed that the spreadsheet and the JSON file agreed. They did: both gave a diaphragm load of 1,105 plf, where the grader accepts 802 or 1,244. An independent check must start from the source documents, not from a second copy of the answer.
 
-## Two models
+## 3. Two models
 
-`wind-diaphragm-shear` is graded by script, so the judge model does not affect these scores.
+Both models ran `wind-diaphragm-shear`.
 
 | | MiniMax-M3.1-Flash | Gemini 3.8 Flash |
 |---|---|---|
@@ -102,11 +108,11 @@ Two differences explain most of the lost marks.
 
 Both runs predate `view_image`, and MiniMax used the earlier self-review, so this compares two systems, not just two models. The failures still differ in kind: MiniMax slipped on counts and units, while Gemini's reported forces disagreed with the grader's re-analysis. Neither opened the gate.
 
-## Efficiency and headroom
+## 4. Efficiency and scaling
 
-![Figure 2: score against cost](fig2-score-vs-cost.png)
+![Figure 3: score against cost](fig2-score-vs-cost.png)
 
-**More compute did not help.** On the wind task with MiniMax, 3.6 times the tokens, at 2.8 times the cost, bought 0.01. Among the submitted runs, the most token-hungry (`data-hall-device-takeoff`, 54M) scored second lowest.
+**More compute did not help.** On the wind task with MiniMax, 3.6 times the tokens, at 2.8 times the cost, bought 0.01. Among the submitted runs, the most token-hungry (`data-hall-device-takeoff`, 54M) scored second lowest. The longest submitted run took 114 minutes, well inside the 6-hour limit.
 
 **Most tokens are repeats.** The six submitted runs used 189.3M input tokens, 96% of them cached, because every call resends the history. In the run I measured, the average call carried about 130k tokens. I estimate that only 40% of that was visible text, and most of the rest appeared to be the model's earlier reasoning.
 
@@ -114,19 +120,19 @@ Both runs predate `view_image`, and MiniMax used the earlier self-review, so thi
 
 **Headroom.** The gate is worth more than any tuning below it. If the first seismic run had recorded the requirements behind its four voided checks, the formula would allow at most about 0.73 instead of 0.28. That is arithmetic, not a result, and my one attempt to reach it failed.
 
+## 5. Reproducibility and limits
+
+`kit check` ends with "ready to submit" on this commit, and `kit artifacts` accepts all six tasks. Its warnings are the 23 missing tasks and documentation edits made after the runs. The harness code is unchanged since the submitted artifacts were made. `docs/PLAN.md` logs every run, including the failures.
+
+- Only 6 of 29 dev tasks were run.
+- I chose script-graded tasks and avoided the heavy 3D-model ones, so this is not a random sample.
+- Every result is a single run per version. Two more wind runs on MiniMax are left out because they did not finish: one was cancelled, and one ran out of API credit.
+- All six tasks are graded by script, so no LLM judge affects these scores. The configured judge was Claude Opus 5.5 for the Gemini runs and MiniMax-M3.1-Flash for the MiniMax runs.
+- I used Claude Code to help develop the harness, analyse the logs and draft this writeup.
+
 ## What I would do next
 
 1. **Log requirements on first reading**, one per row, each with its value and clause, before any design work.
 2. **Recalculate key numbers blind.** Give a fresh conversation the sources but not the answers, then compare the two in code.
 3. **Checkpoint the context.** Replace the history with written notes at about 100k tokens. I have built this, but not run it on a real task.
 4. **Repeat runs.** Three per task would show which of these differences are real.
-
-## Limits
-
-- Only 6 of 29 dev tasks were run. Missing tasks count as 0, so the overall dev score is about 0.05.
-- I chose script-graded tasks and avoided the heavy 3D-model ones, so this is not a random sample.
-- Every result is a single run per version. Two more wind runs on MiniMax are left out because they did not finish: one was cancelled, and one ran out of API credit.
-- All six tasks are graded by script, so no LLM judge affects these scores. The configured judge was Claude Opus 5.5 for the Gemini runs and MiniMax-M3.1-Flash for the MiniMax runs.
-- I used Claude Code to help develop the harness, analyse the logs and draft this writeup.
-
-**The result log, including the failed runs, is in `docs/PLAN.md`.**
