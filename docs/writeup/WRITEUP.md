@@ -32,7 +32,7 @@ Each row is one run, so differences of a few hundredths may be noise.
 | + confirm before finishing, shorter call timeout | wind, MiniMax | 0.000 → **0.251** |
 | + self-review in the same conversation | wind, MiniMax | 0.251 → 0.260 |
 | + requirement sweep (not merged) | seismic, Gemini | 0.282 → **0.235** |
-| + `view_image` (not merged) | cooling water, Gemini | 0.247 → `[PENDING]` |
+| + `view_image` (not merged) | cooling water, Gemini | 0.247 → **0.292** |
 
 **Asking "are you finished?" was the only clear win.** MiniMax sometimes announced its next step in plain text ("Now I'll build the solver") and stopped, leaving no deliverables. One question fixed it.
 
@@ -42,7 +42,7 @@ Each row is one run, so differences of a few hundredths may be noise.
 
 The lesson: **code can prove that an agent opened every document, but not that it noticed what was in it.**
 
-**`view_image`.** `[PENDING: one run on cooling-water-flush-plan, where seven PDFs are pure scans. Report the score, the cost and whether the model used the tool.]`
+**Letting the model see was the most promising change.** Seven PDFs in `cooling-water-flush-plan` are pure scans. Without an image tool, the model spent effort on writing its own code to read them. With `view_image` it looked at images seven times, at the discharge permits, the water lab report and one pressure chart. The score rose from 0.247 to 0.292, tokens fell from 47M to 22M, and the time fell from 124 to 59 minutes. At the same price that is $6.61 instead of $15.10. The gate stayed shut, and one run cannot separate this from luck. It is not in the submitted harness, because the artifacts must come from the harness I submit and I did not have the budget to re-run all six tasks.
 
 ## Where the marks went
 
@@ -94,7 +94,7 @@ MiniMax used the earlier self-review, so this compares two systems, not just two
 
 ![Figure 2: score against compute](fig2-score-vs-compute.png)
 
-**More compute did not help.** On the wind task, 3.6 times the tokens bought 0.01. Across the six Gemini tasks, the most token-hungry run (`data-hall-device-takeoff`, 68M) scored lowest.
+**More compute did not help, but better input might.** On the wind task, 3.6 times the tokens bought 0.01. Across the six Gemini tasks, the most token-hungry run (`data-hall-device-takeoff`, 68M) scored lowest. The one change that raised a score while cutting tokens was `view_image`.
 
 **Most tokens are repeats.** The six Gemini runs used 214.7M input tokens, 96% of them cached, because every call resends the history. In the run I measured, the average call carried about 130k tokens. I estimate that only 40% of that was visible text, and most of the rest appeared to be the model's earlier reasoning.
 
@@ -104,9 +104,10 @@ MiniMax used the earlier self-review, so this compares two systems, not just two
 
 ## What I would do next
 
-1. **Log requirements on first reading**, one per row, each with its value and clause, before any design work.
-2. **Recalculate key numbers blind.** Give a fresh conversation the sources but not the answers, then compare the two in code.
-3. **Checkpoint the context.** Replace the history with written notes at about 100k tokens. I have built this, but not run it on a real task.
+1. **Merge `view_image`** after repeated runs on several drawing-heavy tasks.
+2. **Log requirements on first reading**, one per row, each with its value and clause, before any design work.
+3. **Recalculate key numbers blind.** Give a fresh conversation the sources but not the answers, then compare the two in code.
+4. **Checkpoint the context.** Replace the history with written notes at about 100k tokens. I have built this, but not run it on a real task.
 
 ## Limits
 
