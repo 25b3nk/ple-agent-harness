@@ -96,7 +96,7 @@ Two differences explain most of the lost marks.
 | Input tokens (cached) | 107.9M (99.8%) | 30.8M (97%) |
 | Output tokens | 475k | 342k |
 | Time | 129 min | 55 min |
-| Cost | about $1.93 | about $4.14 |
+| Cost (Gemini at standard price) | about $1.93 | about $8.29 |
 | Must-pass requirements credited | 85% | 76% |
 | Main errors | Embed count, units | Reported shears and wall reactions |
 
@@ -104,9 +104,9 @@ Both runs predate `view_image`, and MiniMax used the earlier self-review, so thi
 
 ## Efficiency and headroom
 
-![Figure 2: score against compute](fig2-score-vs-compute.png)
+![Figure 2: score against cost](fig2-score-vs-cost.png)
 
-**More compute did not help.** On the wind task, 3.6 times the tokens bought 0.01. Among the submitted runs, the most token-hungry (`data-hall-device-takeoff`, 54M) scored second lowest.
+**More compute did not help.** On the wind task with MiniMax, 3.6 times the tokens, at 2.8 times the cost, bought 0.01. Among the submitted runs, the most token-hungry (`data-hall-device-takeoff`, 54M) scored second lowest.
 
 **Most tokens are repeats.** The six submitted runs used 189.3M input tokens, 96% of them cached, because every call resends the history. In the run I measured, the average call carried about 130k tokens. I estimate that only 40% of that was visible text, and most of the rest appeared to be the model's earlier reasoning.
 
@@ -126,7 +126,7 @@ Both runs predate `view_image`, and MiniMax used the earlier self-review, so thi
 - Only 6 of 29 dev tasks were run. Missing tasks count as 0, so the overall dev score is about 0.05.
 - I chose script-graded tasks and avoided the heavy 3D-model ones, so this is not a random sample.
 - Every result is a single run per version. Two more wind runs on MiniMax are left out because they did not finish: one was cancelled, and one ran out of API credit.
-- All six tasks are graded by script, so no LLM judge affects these scores. The configured judge was Claude Opus 5.5 for the Gemini runs.
+- All six tasks are graded by script, so no LLM judge affects these scores. The configured judge was Claude Opus 5.5 for the Gemini runs and MiniMax-M3.1-Flash for the MiniMax runs.
 - I used Claude Code to help develop the harness, analyse the logs and draft this writeup.
 
 **The result log, including the failed runs, is in `docs/PLAN.md`.**

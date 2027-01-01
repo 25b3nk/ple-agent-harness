@@ -75,37 +75,38 @@ def style(ax):
   ax.set_axisbelow(True)
 
 
-def compute():
+def cost():
   fig, ax = plt.subplots(figsize=(8, 4.8))
-  fig.subplots_adjust(left=0.09, right=0.96, top=0.8, bottom=0.13)
-  fig.text(0.03, 0.94, "More tokens did not buy a higher score", size=14, weight="bold")
-  fig.text(0.03, 0.885, "Dev score against tokens used, one run per point", size=10, color=SOFT)
+  fig.text(0.03, 0.94, "Spending more did not buy a higher score", size=14, weight="bold")
+  fig.text(0.03, 0.885, "Dev score against model cost per task, one run per point", size=10, color=SOFT)
   ax.axhline(0.4, color=SOFT, lw=1.5, ls=(0, (6, 4)))
-  ax.text(119, 0.408, "Ceiling while any must-pass check fails: 0.40", ha="right", size=9, color=SOFT)
-  mm = [(3.0, 0.0), (30.4, 0.251), (108.4, 0.260)]
+  ax.text(15.9, 0.408, "Ceiling while any must-pass check fails: 0.40", ha="right", size=9, color=SOFT)
+  mm = [(0.28, 0.0), (0.68, 0.251), (1.93, 0.260)]
   ax.plot(*zip(*mm), color=ORANGE, lw=2, zorder=2)
   ax.scatter(*zip(*mm), s=70, color=ORANGE, ec="white", lw=2, zorder=3, label="MiniMax-M3.1-Flash, wind-diaphragm-shear, three harness versions")
-  old = {"wind": (31.2, 0.213), "seismic": (20.9, 0.282), "roof deck": (23.7, 0.295), "MV conveyance": (25.4, 0.241),
-         "data hall": (68.1, 0.191), "cooling water": (47.4, 0.247)}
-  gem = {"wind": (32.7, 0.198), "seismic": (22.5, 0.247), "roof deck": (19.5, 0.257), "MV conveyance": (40.2, 0.261),
-         "data hall": (54.3, 0.226), "cooling water": (21.9, 0.292)}
+  # Gemini: standard price from 2027-01-01 (USD 1.50 in, 0.15 cached, 7.50 out per 1M tokens)
+  old = {"wind": (8.29, 0.213), "seismic": (6.27, 0.282), "roof deck": (7.24, 0.295), "MV conveyance": (7.05, 0.241),
+         "data hall": (14.85, 0.191), "cooling water": (15.10, 0.247)}
+  gem = {"wind": (8.62, 0.198), "seismic": (6.16, 0.247), "roof deck": (6.09, 0.257), "MV conveyance": (10.90, 0.261),
+         "data hall": (14.10, 0.226), "cooling water": (6.61, 0.292)}
   for k in gem:
     ax.plot(*zip(old[k], gem[k]), color=BLUE, lw=1, alpha=0.35, zorder=2)
   ax.scatter(*zip(*old.values()), s=45, color="white", ec=BLUE, lw=1.5, zorder=3, label="Gemini 3.8 Flash, six tasks, before view_image")
   ax.scatter(*zip(*gem.values()), s=70, color=BLUE, ec="white", lw=2, zorder=4, label="Gemini 3.8 Flash, six tasks, submitted harness (with view_image)")
-  place = {"wind": (8, -6), "seismic": (-8, -8), "roof deck": (-8, -2), "MV conveyance": (8, 2), "data hall": (-8, -10), "cooling water": (-8, 2)}
+  place = {"wind": (8, -6), "seismic": (-8, -10), "roof deck": (-8, 0), "MV conveyance": (8, -10), "data hall": (-8, -10), "cooling water": (-8, 4)}
   for k, p in gem.items():
     dx, dy = place[k]
     ax.annotate(k, p, (dx, dy), textcoords="offset points", ha="right" if dx < 0 else "left", size=9)
-  ax.annotate("no deliverables:\nstopped early", mm[0], (34, 0), textcoords="offset points", size=9)
-  ax.annotate("plateau: 3.6x the tokens, +0.01", mm[2], (12, 11), textcoords="offset points", size=9, ha="right")
-  ax.set(xlim=(0, 120), ylim=(-0.01, 0.44), yticks=[0, 0.1, 0.2, 0.3, 0.4])
-  ax.set_xlabel("Input + output tokens (millions)", color=SOFT, size=9)
+  ax.annotate("no deliverables: stopped early", mm[0], (10, 1), textcoords="offset points", size=9)
+  ax.annotate("plateau: 2.8x\nthe cost, +0.01", mm[2], (-16, -36), textcoords="offset points", size=9)
+  ax.set(xlim=(0, 16), ylim=(-0.01, 0.44), yticks=[0, 0.1, 0.2, 0.3, 0.4], xticks=range(0, 17, 2))
+  ax.xaxis.set_major_formatter("${x:.0f}")
+  ax.set_xlabel("Estimated cost per task (Gemini at its January 2027 standard price)", color=SOFT, size=9)
   ax.grid(axis="y", color=GRID, lw=0.8)
   style(ax)
   fig.legend(loc="upper left", bbox_to_anchor=(0.022, 0.875), ncol=1, frameon=False, fontsize=9, labelcolor=SOFT)
   ax.set_position([0.09, 0.13, 0.87, 0.6])
-  save(fig, "fig2-score-vs-compute.png")
+  save(fig, "fig2-score-vs-cost.png")
 
 
 def failures():
@@ -155,6 +156,6 @@ def cover():
 
 if __name__ == "__main__":
   architecture()
-  compute()
+  cost()
   failures()
   cover()
