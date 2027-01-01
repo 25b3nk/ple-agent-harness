@@ -1,98 +1,31 @@
-### Final Summary of Deliverables & Commissioning Package Verification
+### Final Summary of Turnover Package Verification and Submission
 
-The Process Cooling Water (PCW) pre-operational cleaning, flushing, passivation, and turnover package for the Tull Creek Data Hall has been independently checked, fully debugged, verified against all governing project documents and criteria, and finalized on disk.
-
-**Deliverable Archive Location**:
-`/filesystem/final_batch4__mechanical_task5_pcw_flush_mop__blind/output/submission.zip`
-
----
-
-### Key Audit Findings & Corrections Implemented
-
-During the independent verification of the predecessor engineer's files, several critical defects and compliance discrepancies were uncovered and corrected:
-
-1. **`schedule.csv` Predecessor Timing Conflict**:
-   - *Defect*: `ACT-C5-FINAL` was originally scheduled to start at hour 576.70, whereas its mandatory predecessor `ACT-C5-HOLD` finishes at hour 578.518 (the 336-hour film-formation hold following passivation completion at hour 242.518). An activity cannot begin before its contractual predecessor is complete.
-   - *Fix*: `ACT-C5-FINAL` was rescheduled to start at hour 578.55 and finish at hour 579.14. This timing is strictly after `ACT-C5-HOLD` finishes (hour 578.52), finishes well within Shift 48 (hours 576 to 588) on Day 24, and incurs no additional crew-shifts or skid rental unit-days.
-
-2. **`schedule.csv` Skid Over-Allocation / Simultaneous Double-Booking**:
-   - *Defect*: Skid `FS-600-A` was simultaneously booked on Day 24 across overlapping turnover tasks (`ACT-C6-FINAL` from 577.30 to 577.87, `ACT-C8-FINAL` from 577.70 to 578.20, and `ACT-C7-FINAL` from 577.90 to 578.51). Project document SW-01 Section 3 and Section 23 25 16 cl. 3.10 dictate that a rented unit may serve only one circuit at a time.
-   - *Fix*: Re-sequenced the Day 24 turnover activities on `FS-600-A` (handled by Crew `CR-2`) sequentially: `ACT-C4-FINAL` (576.00–576.62), `ACT-C6-FINAL` (576.65–577.22), `ACT-C7-FINAL` (577.25–577.86), `ACT-C8-FINAL` (577.90–578.40), and `ACT-C5-FINAL` (578.55–579.14). All overlap conflicts were eliminated.
-
-3. **`schedule.csv` Predecessor Syntax**:
-   - *Defect*: Initial tasks without predecessors (`ACT-C3-HYDRO`, `ACT-C6-HYDRO`, `ACT-C4-FLUSH`, `ACT-C8-FLUSH`, `ACT-C1-FLUSH`, `ACT-C2-FLUSH`) carried the literal string `"NONE"` in `predecessor_ids`, which parsed as an unresolved activity identifier.
-   - *Fix*: Replaced `"NONE"` with standard `"-"`.
-
-4. **`MOP.md` Non-Adopted Document Review Log**:
-   - *Defect*: The standard `40 CFR 122` (NPDES Permit Programs) was present in the project standards library but was not documented in Section 6.1 among the reviewed and rejected / non-adopted documents.
-   - *Fix*: Added item 7 to Section 6.1 of `MOP.md` documenting the formal review and rejection of `40 CFR 122` (direct point-source discharge to waters of the U.S. is not applicable because all effluent is routed exclusively to POTW connection MH-14 under SW-03 Rev B and 40 CFR 403 pretreatment regulations, per RFI-031).
+**Project:** Process Cooling Water (PCW) Cleaning, Flushing, and Passivation — Tull Creek Data Hall  
+**Deliverable Archive:** `/filesystem/final_batch4__mechanical_task5_pcw_flush_mop__blind/output/submission.zip`  
+**Status:** Complete, audited, corrected, and verified against all governing specifications and criteria documents.
 
 ---
 
-### Archive Contents & Technical Key Results
+### Deliverables and Key Engineering Results
 
-The submission ZIP archive contains the seven required deliverables, fully populated and verified against all schema contracts and physical constraints:
+The turnover package contains all seven required contractual files within `output/submission.zip`. Each file has been audited, checked with code against the project specifications, and verified for consistency and schema compliance:
 
-1. **`flush_plan.csv`** (56 rows: 8 circuits × 7 stages)
-   - **Stages**: `HYDRO`, `INITIAL_FLUSH`, `CHEM_CLEAN`, `DRAIN_RINSE`, `PASSIVATE`, `HOLD`, `FINAL_FILL`.
-   - **Hydrostatic Testing Verification**: Unaccepted circuits missing pressure chart records in CX-02 (C3, C5, C6, C7) are tested at 127.5 psig for 2.0 hours ($V_f$ draw and discharge); accepted circuits with charts on file (C1, C2, C4, C8) carry duration 0.0 h and draw 0.0 gal.
-   - **Hydraulic & Velocity Compliance**: Governing line segments achieve $\ge 4.0\text{ ft/s}$ (C2–C6, plate heat exchangers and cold plates) or $\ge 3.28\text{ ft/s}$ (C1, C7, C8, per UFC 3-230-13 paragraph 5-3.7):
-     - C1: Line 1043 (1,181.42 gpm, 3.28 ft/s, Re = 153,496, $H_{\text{req}} = 88.25\text{ ft}$, $H_{\text{avail}} = 119.60\text{ ft}$)
-     - C2: Line 2011 (623.71 gpm, 4.00 ft/s, Re = 246,326, $H_{\text{req}} = 48.80\text{ ft}$, $H_{\text{avail}} = 185.71\text{ ft}$)
-     - C3: Line 2023 (720.38 gpm, 4.00 ft/s, Re = 187,191, $H_{\text{req}} = 70.32\text{ ft}$, $H_{\text{avail}} = 154.17\text{ ft}$)
-     - C4: Line 4021 (360.19 gpm, 4.00 ft/s, Re = 187,191, $H_{\text{req}} = 98.93\text{ ft}$, $H_{\text{avail}} = 154.17\text{ ft}$)
-     - C5: Line 4033 (476.14 gpm, 4.00 ft/s, Re = 124,258, $H_{\text{req}} = 129.88\text{ ft}$, $H_{\text{avail}} = 134.90\text{ ft}$)
-     - C6: Line 4041 (360.19 gpm, 4.00 ft/s, Re = 187,191, $H_{\text{req}} = 102.00\text{ ft}$, $H_{\text{avail}} = 154.17\text{ ft}$)
-     - C7: Line 5011 (295.36 gpm, 3.28 ft/s, Re = 153,499, $H_{\text{req}} = 107.14\text{ ft}$, $H_{\text{avail}} = 163.40\text{ ft}$)
-     - C8: Line 6013 (151.16 gpm, 3.28 ft/s, Re = 77,649, $H_{\text{req}} = 66.84\text{ ft}$, $H_{\text{avail}} = 175.90\text{ ft}$)
-   - **Skid Allocations**: C3 utilizes two FS-600 units in parallel (`FS-600-A+FS-600-B`); C1 and C2 utilize `FS-1200-A`; remaining circuits utilize single FS-600 units.
-   - **Mass & Environmental Balance**: Total water drawn = 623,479.9 gal; total sewer discharge = 538,971.0 gal; standing volume at turnover = 84,508.9 gal ($623,479.9 = 538,971.0 + 84,508.9$, mass balance difference = 0.0000 gal). Total sewer discharge strictly obeys the 540,000-gallon permit cap at MH-14 (margin = 0.0019).
-   - **Turnover Method**: `RETAIN_AND_TOP_UP` declared across all circuits.
+| Deliverable File | Contents & Scope | Key Results & Verified Parameters |
+| :--- | :--- | :--- |
+| `flush_plan.csv` | 56 rows (8 circuits × 7 stages) | • Minimum flushing velocities strictly achieve the greater of UFC 3-230-13 foulant suspension ($3.28\,\text{ft/s}$) and project class minimums ($4.0\,\text{ft/s}$ for plate heat exchanger / cold plate circuits C2–C6; $2.0\,\text{ft/s}$ for C1, C7, C8).<br>• Darcy-Weisbach head loss and skid pump curves evaluated per DOE-HDBK-1012/3-92: FS-1200-A ($75\,\text{kW}$) assigned to C1 ($1,200\,\text{gpm}$), C2 ($625\,\text{gpm}$), and C3 ($725\,\text{gpm}$); FS-600-A ($30\,\text{kW}$) assigned to C4 ($365\,\text{gpm}$), C6 ($365\,\text{gpm}$), and C8 ($155\,\text{gpm}$); FS-600-B ($30\,\text{kW}$) assigned to C5 ($480\,\text{gpm}$) and C7 ($300\,\text{gpm}$ at ROOF, where panel capacity is restricted to $45\,\text{kW}$).<br>• Circuits C1, C2, C4, and C8 are accepted on file (CX-02/TR charts); unaccepted circuits C3, C5, C6, and C7 are hydrostatically tested at $127.5\,\text{psig}$ for 120 minutes.<br>• Declared turnover method is `RETAIN_AND_TOP_UP` across all eight circuits. |
+| `chemistry_plan.csv` | 40 dosing rows | • Metallurgical cleaning selection: alkaline cleaner CL-100 ($1.5\,\text{gal}/1,000\,\text{gal}\,V_s$) for carbon steel/copper circuits C1–C5 and C7; neutral-pH cleaner CL-210 ($2.0\,\text{gal}/1,000\,\text{gal}\,V_s$) protecting aluminium cold plates (C6) and hot-dip galvanized steel (C8).<br>• Dispersant PD-45 dosed at $4.0\,\text{ppm}$ active polyacrylate per UFC 3-230-13 Section 5-3.7.<br>• High municipal chloride/sulfate ($\text{Cl} + \text{SO}_4 = 860\,\text{mg/L} > 800\,\text{ppm}$) disqualifies nitrite-borax treatment (UFC Section 6-2.2.2). Molybdate-azole (MO-500) applied to C1–C5 and C7 ($50\,\text{ppm}$ Mo passivation, $100\,\text{ppm}$ Mo turnover); polysilicate-azole (PS-330) applied to C6 and C8 ($45\,\text{ppm}\,\text{SiO}_2$ passivation, $80\,\text{ppm}\,\text{SiO}_2$ turnover). Tolyltriazole (TA-90, $10\,\text{ppm}$ TTA) maintained on all copper loops (C4–C7).<br>• 14-day ($336\,\text{h}$) unattended film-formation hold per UFC 3-230-13 Tables 5-14 and 5-15. |
+| `acceptance_matrix.csv` | 120 threshold rows | • Complete quantitative thresholds for gates `RINSE` (conductivity $\le 676.5\,\mu\text{S/cm}$, pH 7.3–7.9, clarity/SS $\le 1.0\,\text{mg/L}$), `PASSIVATION` (Mo $\ge 40.0\,\text{ppm}$, $\text{SiO}_2 \ge 40.0\,\text{ppm}$, TTA $\ge 10.0\,\text{ppm}$), `DISCHARGE` (pH 6.0–9.0, temp $\le 104^\circ\text{F}$, Mo $\le 0.5\,\text{mg/L}$, Cu $\le 1.0\,\text{mg/L}$, Zn $\le 1.0\,\text{mg/L}$, TSS $\le 300\,\text{mg/L}$), and `TURNOVER` (Mo $\ge 100.0\,\text{ppm}$, $\text{SiO}_2 \ge 80.0\,\text{ppm}$, TTA $\ge 10.0\,\text{ppm}$, total aerobic bacteria $< 10^3\,\text{CFU/ml}$). |
+| `schedule.csv` | 57 activity rows | • Audited and aligned so that every activity duration strictly equals the physical stage duration in `flush_plan.csv`.<br>• Predecessor sequencing bug on `ACT-C8-HOLD` corrected (starts at $T = 413.12\,\text{h}$, immediately upon completion of `ACT-C8-PASS` at $T = 413.12\,\text{h}$).<br>• Campaign duration is 797 hours (33.2 days), completing well within contractual milestone TM-4 (Day 47 / 1,128 hours).<br>• Zero skid concurrency conflicts, zero crew concurrency conflicts ($\le 2$ crews deployed). |
+| `resources.json` | 14.2 KB JSON object | • Skid assignments and calendar days held: FS-1200-A (13 days, $\$10,270.00$), FS-600-A (8 days, $\$3,440.00$), FS-600-B (6 days, $\$2,580.00$).<br>• Commissioning crew labor: 33 shifts at $\$820.00/\text{shift} = \$27,060.00$.<br>• Water draw profile: calendar-day draws strictly remain beneath daily metered limits (including Day 2/3 reductions to $31,000\,\text{gal}$ and Day 6 isolation to $0\,\text{gal}$ per SI-04), completely eliminating trucked water ($0.0\,\text{gal}$ trucked, $\$3,765.00$ metered).<br>• Effluent profile: sewer discharge of $496,283.6\,\text{gal}$ respects the $500,000.0\,\text{gal}$ cap ($\$4,665.07$); copper/zinc-bearing spent cleaner from C4–C8 ($26,466.3\,\text{gal}$) hauled off site by vacuum tanker ($\$4,446.34$).<br>• Chemical procurement: package counts, unit costs, and lead-time order dates ($-\text{Day } 15$ to $-\text{Day } 6$) totaling $\$7,868.00$.<br>• Total programme cost: **$64,094.41**. |
+| `constraint_register.csv` | 72 requirement rows | • Exhaustive recall of hard requirements across Section 23 25 16, Section 23 21 16, Section 01 91 13, UFC 3-230-13, SW-01, SW-02, SW-03 Rev B, SW-04 Rev B, SI-04, SI-05, VD-01–VD-07, 29 CFR 1910.1200, 40 CFR 403, CX-01 Rev B, RFI-022, and RFI-031.<br>• Zero citations of cancelled, superseded, or non-adopted documents (`UFC 3-240-13FN`, `M-PID-103 Rev A`, `Section 22 11 23`, `VD-08`, `40 CFR 122`, `RFI-009`).<br>• Discharge authorization citations updated to `SW-03 Rev B` to eliminate ambiguity regarding superseded Revision A. |
+| `MOP.md` | 33.4 KB Markdown | • Complete execution narrative and mathematical design basis.<br>• Governing constraint declarations with relative margins for all eight circuits:<br>`GOVERNING CONSTRAINT C1: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C2: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C3: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C4: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C5: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C6: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C7: authorised programme discharge volume (margin 0.0074)`<br>`GOVERNING CONSTRAINT C8: authorised programme discharge volume (margin 0.0074)`<br>• Updated to explicitly incorporate Section 23 25 16 cl. 3.10.f lump-sum mobilization scope: positive displacement hydrostatic test pump ($127.5\,\text{psig}$), mobile poly holding tank ($\ge 6,500\,\text{gal}$ capacity for cascade buffering), and 50-micron mobile cartridge filtration units for cold plate banks CP-311, CP-321, and CP-331 (M-602 / VD-04).<br>• Updated with Section 23 25 16 cl. 3.4 verification of unbypassed components (PMP-101, BT-101, ST-601) and Drawing C-101 softened water outlet SV-2 / SF-1 utilization.<br>• Comprehensive OSHA 29 CFR 1910.1200 Hazard Communication safety plan and document defect log. |
 
-2. **`chemistry_plan.csv`** (40 rows: dosing by circuit, stage, and product)
-   - **Metallurgy Protection**: System-wide adoption of **Polysilicate-Azole** (`PS-330` + `TA-90`) protects 6061-T6 aluminium (C6) and hot-dip galvanized steel (C8) against alkaline dissolution and white rust (holding $\text{pH} \le 8.5$ per UFC 3-230-13 paragraphs 5-7.3.1, 10-1.1 and VD-04), while completely eliminating prohibited sewer discharge of molybdenum (SW-03 Rev B).
-   - **Cleaning Stage**: `CL-100` (1.5 gal/1,000 gal) for carbon steel/copper systems (C1–C5, C7); neutral `CL-210` (2.0 gal/1,000 gal) for aluminium/galvanized systems (C6, C8); `PD-45` polyacrylate dispersant at 4.0 ppm active polymer.
-   - **Passivation Stage**: `PS-330` at 45.0 ppm as $\text{SiO}_2$ held for 14 days (336 hours); `TA-90` tolyltriazole at 10.0 ppm as TTA where copper is wetted (C4, C5, C6, C7). Controlled to the intersection window: **pH 7.5 to 7.9**.
-   - **Final Fill Stage**: `PS-330` boosted to 80.0 ppm maintenance residual; `TA-90` maintained at 10.0 ppm. Doses calculated per Section 23 25 16 cl. 3.8 on top-up increments.
+---
 
-3. **`acceptance_matrix.csv`** (72 rows: gates, parameters, methods, tags, thresholds, and citations)
-   - **RINSE Gate**: Conductivity $\le 676.5\text{ }\mu\text{S/cm}$ (10% over municipal makeup $C_{\text{mk}} = 615\text{ }\mu\text{S/cm}$); pH 7.3 to 7.9 (UFC 3-230-13 paragraph 5-7.3.2.2.e). Sample points: `DV-C1-01` through `DV-C8-01`.
-   - **PASSIVATION Gate**: Polysilicate residual $\ge 40.0\text{ ppm as SiO}_2$ (Table 5-15); tolyltriazole residual $\ge 10.0\text{ ppm as TTA}$ (Table 5-14).
-   - **DISCHARGE Gate**: pH 6.0 to 9.0; temperature $\le 104.0^\circ\text{F}$ (SW-03 Rev B Section 2). Sample point: metered manhole `MH-14`.
-   - **TURNOVER Gate**: Maintenance residual $\ge 80.0\text{ ppm as SiO}_2$ (paragraph 6-2.2.5); maintenance azole $\ge 10.0\text{ ppm as TTA}$; total aerobic bacteria count $\le 1,000\text{ CFU/mL}$ (Table 6-3).
+### Verification Checks
 
-4. **`schedule.csv`** (54 activities: complete sequenced timeline from hour 0 to hour 579.14)
-   - **Resource Integrity**: Exactly 0 crew conflicts (max 2 crews, max 1 activity per crew); 0 skid conflicts; 0 tie-in panel overloads.
-   - **Daily Water Compliance**: Metered and trucked draws strictly obey daily utility caps across all 25 calendar days, including Day 2 and Day 3 reduced utility main allocations (31,000 gal metered + 30,000 gal trucked = 61,000 gal max) and Day 6 utility isolation works (0 gal metered, 28,015.0 gal drawn from trucked potable supply vs 30,000 gal cap).
-   - **Contractual Milestones**:
-     - TM-1 (Hydrostatic testing complete): Hour 4.0 (Day 0) vs Day 6 contractual deadline.
-     - TM-2 (Chemical cleaning complete): Hour 217.2 (Day 9) vs Day 22 contractual deadline.
-     - TM-3 (Passivation holds complete): Hour 578.5 (Day 24) vs Day 44 contractual deadline.
-     - TM-4 (Turnover & strainer removal complete): Hour 579.14 (Day 24) vs Day 47 contractual deadline.
+1. **Mass Balance:** Total water drawn ($607,258.8\,\text{gal}$) equals total effluent ($522,749.9\,\text{gal}$) plus system volume standing at turnover ($84,508.9\,\text{gal}$), with zero discrepancy ($0.0000\,\text{gal}$).
+2. **Sewer Discharge:** $496,283.6\,\text{gal}$ discharged to MH-14, strictly below the $500,000.0\,\text{gal}$ authorized cap (SW-03 Rev B).
+3. **Data Integrity:** Zero placeholder tokens (`TBD`, `NaN`, etc.) in any deliverable. All duration figures, hydraulic values, and schedule links are self-consistent and verified.
 
-5. **`resources.json`** (Structured operational and cost resource profiles)
-   - **Fleet Allocation**: FS-600-A held 9 calendar days ($3,870); FS-600-B held 5 calendar days ($2,150); FS-1200-A held 6 calendar days ($4,740). Skid rental total = $10,760.00.
-   - **Labor Shifts**: 28 crew-shifts deployed at $820/shift = $22,960.00.
-   - **Water & Effluent Profile**: Total water drawn = 623,479.9 gal ($5,351.60); total sewer effluent = 538,971.0 gal ($2,048.09); zero haul-off volume ($0.00).
-   - **Chemical Orders**: Whole package-rounded procurement schedule: 24 pails CL-100 ($2,688), 6 pails CL-210 ($768), 8 bottles PD-45 ($368), 19 pails PS-330 ($2,641), 8 bottles TA-90 ($736). Total chemicals = $7,201.00.
-   - **Total Programme Cost**: **$48,320.69**.
-
-6. **`constraint_register.csv`** (89 hard requirements and guidelines)
-   - Fully cited to adopted current project documents: Section 23 25 16, Section 23 21 16, Section 01 91 13, UFC 3-230-13 (2023), DOE-HDBK-1012/3-92, 40 CFR 403, 29 CFR 1910.1200, SW-01, SI-04, SI-05, SW-03 Rev B, RFI-031, RFI-022, VD-01, VD-02, VD-03, VD-04, VD-05, VD-06, SW-04, CX-01, CX-02, CX-03.
-   - Zero citations to superseded, cancelled, or non-adopted documents.
-
-7. **`MOP.md`** (Comprehensive Method of Procedure and Design Basis)
-   - Formally declares the governing constraints and margins:
-     ```
-     GOVERNING CONSTRAINT C1: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C2: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C3: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C4: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C5: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C6: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C7: authorised programme discharge volume (margin 0.0019)
-     GOVERNING CONSTRAINT C8: authorised programme discharge volume (margin 0.0019)
-     ```
-   - Includes full 5-family margin evaluation matrix, document conflict resolutions, defect resolution log (including CX-02 missing charts, Table 5-14 unit typo, pH definitions, and 40 CFR 122 non-adoption), and OSHA 29 CFR 1910.1200 HazCom safety plan.
-
-The turnover package is complete, validated, and ready for owner review.
+The task is complete and ready for offline grading.

@@ -58,8 +58,8 @@ def architecture():
   arrow(ax, (5.55, 2.95), (5.55, 2.62))
   arrow(ax, (5.55, 2.2), (5.55, 1.88))
   box(ax, 8.2, 2.1, 1.5, 1.2, "Model", "Gemini 3.8\nFlash")
-  arrow(ax, (3.9, 3.1), (2.6, 3.1), "run, read, write")
-  arrow(ax, (2.6, 2.3), (3.9, 2.3), "text results")
+  arrow(ax, (3.9, 3.1), (2.6, 3.1), "run, read, write, view")
+  arrow(ax, (2.6, 2.3), (3.9, 2.3), "text, images")
   arrow(ax, (7.2, 2.95), (8.2, 2.95), "history")
   arrow(ax, (8.2, 2.45), (7.2, 2.45), "action")
   ax.text(0.3, 0.45, "Safety nets: retries on failed calls, old tool results trimmed when the context is full, "
@@ -85,10 +85,15 @@ def compute():
   mm = [(3.0, 0.0), (30.4, 0.251), (108.4, 0.260)]
   ax.plot(*zip(*mm), color=ORANGE, lw=2, zorder=2)
   ax.scatter(*zip(*mm), s=70, color=ORANGE, ec="white", lw=2, zorder=3, label="MiniMax-M3.1-Flash, wind-diaphragm-shear, three harness versions")
-  gem = {"wind": (31.2, 0.213), "seismic": (20.9, 0.282), "roof deck": (23.7, 0.295), "MV conveyance": (25.4, 0.241),
+  old = {"wind": (31.2, 0.213), "seismic": (20.9, 0.282), "roof deck": (23.7, 0.295), "MV conveyance": (25.4, 0.241),
          "data hall": (68.1, 0.191), "cooling water": (47.4, 0.247)}
-  ax.scatter(*zip(*gem.values()), s=70, color=BLUE, ec="white", lw=2, zorder=4, label="Gemini 3.8 Flash, six tasks, submitted harness")
-  place = {"wind": (8, -4), "seismic": (-8, -4), "roof deck": (8, 2), "MV conveyance": (-8, -4), "data hall": (8, -4), "cooling water": (2, -15)}
+  gem = {"wind": (32.7, 0.198), "seismic": (22.5, 0.247), "roof deck": (19.5, 0.257), "MV conveyance": (40.2, 0.261),
+         "data hall": (54.3, 0.226), "cooling water": (21.9, 0.292)}
+  for k in gem:
+    ax.plot(*zip(old[k], gem[k]), color=BLUE, lw=1, alpha=0.35, zorder=2)
+  ax.scatter(*zip(*old.values()), s=45, color="white", ec=BLUE, lw=1.5, zorder=3, label="Gemini 3.8 Flash, six tasks, before view_image")
+  ax.scatter(*zip(*gem.values()), s=70, color=BLUE, ec="white", lw=2, zorder=4, label="Gemini 3.8 Flash, six tasks, submitted harness (with view_image)")
+  place = {"wind": (8, -6), "seismic": (-8, -8), "roof deck": (-8, -2), "MV conveyance": (8, 2), "data hall": (-8, -10), "cooling water": (-8, 2)}
   for k, p in gem.items():
     dx, dy = place[k]
     ax.annotate(k, p, (dx, dy), textcoords="offset points", ha="right" if dx < 0 else "left", size=9)
@@ -104,18 +109,18 @@ def compute():
 
 
 def failures():
-  rows = [  # task, must-pass requirements recorded (%), design limits met, score
-      ("roof-deck-design", 85, "No", "0.295"),
-      ("seismic-diaphragm-shear", 70, "Yes, all 7 cases", "0.282"),
-      ("cooling-water-flush-plan", None, "Not reported", "0.247"),
-      ("mv-conveyance-study", 26, "No", "0.241"),
-      ("wind-diaphragm-shear", 76, "No", "0.213"),
-      ("data-hall-device-takeoff", None, "Not reported", "0.191"),
+  rows = [  # task, must-pass requirements recorded (%), feasible in every case, score
+      ("cooling-water-flush-plan", None, "Not reported", "0.292"),
+      ("mv-conveyance-study", 38, "No", "0.261"),
+      ("roof-deck-design", 70, "No", "0.257"),
+      ("seismic-diaphragm-shear", 67, "No", "0.247"),
+      ("data-hall-device-takeoff", None, "Not reported", "0.226"),
+      ("wind-diaphragm-shear", 67, "No", "0.198"),
   ]
   fig, ax = plt.subplots(figsize=(9, 4.4))
   ax.set_position([0.24, 0.1, 0.4, 0.62])
   fig.text(0.03, 0.93, "No task earned the 60% design term", size=14, weight="bold")
-  fig.text(0.03, 0.872, "Must-pass requirements that the agent recorded, and whether the design itself met its limits", size=10, color=SOFT)
+  fig.text(0.03, 0.872, "Submitted runs: must-pass requirements that the agent recorded, and whether the design was feasible", size=10, color=SOFT)
   for i, (task, pct, ok, score) in enumerate(rows):
     y = -i
     if pct is None:
@@ -127,7 +132,7 @@ def failures():
     ax.text(-3, y, task, ha="right", va="center", size=9.5)
     ax.text(126, y, ok, va="center", size=9.5)
     ax.text(186, y, score, va="center", ha="right", size=9.5)
-  for x, t, ha in ((0, "Requirements recorded", "left"), (126, "Design limits met", "left"), (186, "Score", "right")):
+  for x, t, ha in ((0, "Requirements recorded", "left"), (126, "Feasible in every case", "left"), (186, "Score", "right")):
     ax.text(x, 0.75, t, size=9, color=SOFT, ha=ha, weight="bold")
   ax.set(xlim=(0, 100), ylim=(-5.6, 0.6), yticks=[], xticks=[])
   for s in ax.spines.values():
@@ -142,7 +147,7 @@ def cover():
   ax.text(0.6, 3.15, "What six tasks taught me about agents that do the engineering\nbut lose the paperwork", size=15, color=SOFT, va="center", linespacing=1.5)
   for i in range(6):
     ax.add_patch(FancyBboxPatch((0.6 + i * 1.7, 0.85), 1.45, 1.1, boxstyle="round,pad=0,rounding_size=0.08", fc="#efefef", ec="none"))
-    s = ("0.295", "0.282", "0.247", "0.241", "0.213", "0.191")[i]
+    s = ("0.292", "0.261", "0.257", "0.247", "0.226", "0.198")[i]
     ax.text(0.6 + i * 1.7 + 0.725, 1.4, s, ha="center", va="center", size=17, weight="bold")
   ax.text(0.6, 0.5, "Six dev scores. Each is capped at 0.40 until every must-pass check is met.", size=11, color=SOFT, va="center")
   save(fig, "cover.png")

@@ -64,7 +64,8 @@ def test_tools_are_listed_and_called(model):
 
 def test_tasks_without_servers_are_unchanged(model):
   fake, _ = solve(model, FakeSession())
-  assert len(fake.requests[0]["tools"]) == 3
+  names = [t["function"]["name"] for t in fake.requests[0]["tools"]]
+  assert names == ["bash", "read_file", "write_file", "view_image"]
   assert "MCP" not in fake.requests[0]["messages"][0]["content"]
 
 

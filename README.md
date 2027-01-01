@@ -4,7 +4,7 @@ An autonomous agent harness for [Physical-Engineering's Last Exam (PLE)](https:/
 
 This is an entry for the Kaggle hackathon [Google - Agent Harness on Physical-Engineering's Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam).
 
-> **Status:** six of the 29 dev tasks run on `google-cloud/gemini-3.8-flash`, scoring 0.19 to 0.30. The harness started from the `minimal` sample in the PLE repo and adds a finish confirmation, a self-review in a fresh conversation and MCP support. Results are in `docs/PLAN.md`.
+> **Status:** six of the 29 dev tasks run on `google-cloud/gemini-3.8-flash`, scoring 0.20 to 0.29. The harness started from the `minimal` sample in the PLE repo and adds a finish confirmation, a self-review in a fresh conversation, an image viewer and MCP support. Results are in `docs/PLAN.md`.
 
 ## Layout
 

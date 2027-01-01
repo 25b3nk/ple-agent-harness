@@ -12,14 +12,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A minimal harness: one model, three tools (four with MCP servers), one loop.
+"""A minimal harness: one model, four tools (five with MCP servers), one loop.
 
-The model gets the task and three tools that act in the task container. Each
+The model gets the task and four tools that act in the task container. Each
 tool call runs there and its result goes back to the model, until the model
 answers without calling a tool. That answer is the final message.
 """
 
 import asyncio
+import base64
 import json
 import os
 import re
@@ -101,6 +102,15 @@ is recorded there, cited to the current document and clause.
 the checks that the fix could affect. A requirement that must hold comes before cost or any other objective.
 Start now with a tool call. When nothing fails, reply with the final summary for the whole task: each deliverable, \
 where it is, the key results, and anything you could not make pass."""
+# view_image sends a picture to the model. VIEW_IMAGE=0 turns it off.
+VIEW_IMAGE = os.environ.get("VIEW_IMAGE", "1") != "0"
+IMAGE_BYTES = 3_000_000  # largest image file accepted
+# Every call sends the whole conversation again, so its images are capped (in
+# base64 characters). Over the cap, the oldest go until half is left: dropping
+# them one at a time would break the provider's prompt cache on every call.
+IMAGES_TOTAL = 12_000_000
+IMAGE_HINT = """ You can see images only through view_image: use it for drawings and scanned pages, whose content text \
+extraction misses or garbles. Render them to PNG with bash first, then crop and enlarge the part you need to read."""
 # lower it for a small context window
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
 # Claude caches a prompt prefix only when marked with cache_control. Each call
@@ -169,6 +179,14 @@ TOOLS = [
         content="string",
     ),
 ]
+IMAGE_TOOL = tool(
+    "view_image",
+    "Look at a PNG, JPEG or WebP file (3 MB limit). Convert other formats"
+    " first, e.g. a PDF page with `pdftoppm -r 100 -f 1 -l 1 -png in.pdf"
+    " /tmp/page`. If small text is unreadable, render at a higher resolution"
+    " and crop to that area.",
+    path="string",
+)
 
 
 def clip(text):
@@ -207,7 +225,15 @@ def marked(messages):
   out = list(messages)
   for i in {0, len(out) - 1}:
     m, content = out[i], out[i].get("content")
-    if isinstance(content, str) and content:
+    if isinstance(content, list) and content:  # images
+      out[i] = {
+          **m,
+          "content": [
+              *content[:-1],
+              {**content[-1], "cache_control": {"type": "ephemeral"}},
+          ],
+      }
+    elif isinstance(content, str) and content:
       out[i] = {
           **m,
           "content": [{
@@ -221,7 +247,78 @@ def marked(messages):
   return out
 
 
-async def run_tool(session, fn, servers=None):
+def image_part(path, data):
+  """Builds the message part that shows an image file to the model.
+
+  The type comes from the file's first bytes: endpoints refuse a request whose
+  image does not match its declared type.
+
+  Args:
+    path: The file's path, for error messages.
+    data: The file's bytes.
+
+  Returns:
+    An OpenAI `image_url` content part with the image as a data URL.
+
+  Raises:
+    ValueError: If the file is not a supported image or is too large.
+  """
+  if data.startswith(b"\x89PNG\r\n\x1a\n"):
+    kind = "png"
+  elif data.startswith(b"\xff\xd8\xff"):
+    kind = "jpeg"
+  elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+    kind = "webp"
+  else:
+    raise ValueError(f"{path} is not a PNG, JPEG or WebP; convert it first")
+  if len(data) > IMAGE_BYTES:
+    raise ValueError(
+        f"{path} is {len(data)} bytes, over the {IMAGE_BYTES} limit; crop it or"
+        " lower the resolution"
+    )
+  url = f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
+  return {"type": "image_url", "image_url": {"url": url}}
+
+
+def drop_images(messages, limit, why):
+  """Replaces the oldest images with a note until `limit` or less is left.
+
+  Args:
+    messages: The conversation, modified in place.
+    limit: Base64 characters of images to keep at most.
+    why: Reason given to the model in the note.
+
+  Returns:
+    The number of images dropped.
+  """
+  found = [
+      (m["content"], i, len(part["image_url"]["url"]))
+      for m in messages
+      if isinstance(m.get("content"), list)
+      for i, part in enumerate(m["content"])
+      if part.get("type") == "image_url"
+  ]
+  total, dropped = sum(size for *_, size in found), 0
+  for content, i, size in found:
+    if total <= limit:
+      break
+    content[i] = {"type": "text", "text": f"[image removed: {why}]"}
+    total, dropped = total - size, dropped + 1
+  return dropped
+
+
+def images_size(messages):
+  """Returns the base64 characters of all images in `messages`."""
+  return sum(
+      len(part["image_url"]["url"])
+      for m in messages
+      if isinstance(m.get("content"), list)
+      for part in m["content"]
+      if part.get("type") == "image_url"
+  )
+
+
+async def run_tool(session, fn, servers=None, images=None):
   """Executes a single tool call in the task container and returns its output.
 
   Rewrites `fn["arguments"]` as canonical JSON (or `"{}"` if invalid) so the
@@ -232,6 +329,8 @@ async def run_tool(session, fn, servers=None):
     session: Active `taskbridge.Session` connected to the task container.
     fn: Function-call dictionary containing `name` and `arguments`.
     servers: The task's `mcptools.Servers`, if it has any.
+    images: List that `view_image` adds its message parts to; `None` when the
+      tool is off.
 
   Returns:
     The clipped tool output or error string to send back to the model.
@@ -261,6 +360,11 @@ async def run_tool(session, fn, servers=None):
           f"wrote {await session.write_file(args['path'], args['content'])}"
           f" bytes to {args['path']}"
       )
+    if name == "view_image" and images is not None:
+      path = args["path"]
+      part = image_part(path, await session.read_file(path))
+      images.extend([{"type": "text", "text": f"{path}:"}, part])
+      return f"{path} is shown in the next message"
     if name == "mcp_call" and servers:
       return clip(
           await servers.call(args["server"], args["tool"], args["arguments"])
@@ -274,7 +378,9 @@ async def run_tool(session, fn, servers=None):
 async def recover(session, messages, exc, waits, until):
   """Handles a failed model call and returns whether to retry.
 
-  On a 400 context-overflow error, shortens the oldest tool results. On a rate
+  On a 400 context-overflow error, shortens the oldest tool results. On any
+  other refused request (400, 413), removes the images if there are any: a
+  picture the endpoint does not take must not end the task. On a rate
   limit, server error, or connection drop, sleeps for the next interval in
   `RETRY_WAITS` (capped at the wrap-up deadline). Errors are logged rather than
   added to the conversation.
@@ -292,6 +398,15 @@ async def recover(session, messages, exc, waits, until):
   status = getattr(exc, "status_code", None)  # None: no HTTP answer
   if status == 400 and CONTEXT_FULL.search(str(exc)):
     return await shorten(session, messages)
+  if status in (400, 413):
+    dropped = drop_images(
+        messages, 0, "the model endpoint refused the request; use text instead"
+    )
+    if dropped:
+      await session.log(
+          f"request refused ({str(exc)[:200]}): removed {dropped} images"
+      )
+    return bool(dropped)
   wait = next(waits, None)
   if wait is None or not (
       status is None or status in (408, 409, 429) or status >= 500
@@ -310,6 +425,8 @@ async def recover(session, messages, exc, waits, until):
 async def shorten(session, messages):
   """Truncates the older half of long tool results to `CUT_KEEP` characters.
 
+  Also removes the older half of the images.
+
   Repeated calls truncate progressively newer results. Claude's thinking blocks
   are kept intact because each block's signature is self-contained and Claude
   rejects tool loops if the latest assistant turn loses its thinking block.
@@ -319,22 +436,29 @@ async def shorten(session, messages):
     messages: The conversation, modified in place.
 
   Returns:
-    Whether any tool result was truncated.
+    Whether anything was cut.
   """
+  dropped = drop_images(
+      messages, images_size(messages) // 2, "to save context; view it again"
+  )
   long = [
       n
       for n, m in enumerate(messages)
       if m["role"] == "tool" and len(m["content"]) > 2 * CUT_KEEP
   ]
   if not long:
-    return False
+    if dropped:
+      await session.log(f"context full: removed {dropped} old images")
+    return bool(dropped)
   cut = long[: max(1, len(long) // 2)]
   for n in cut:
     messages[n]["content"] = (
         messages[n]["content"][:CUT_KEEP]
         + "\n[... cut to save context; run the tool again if needed]"
     )
-  await session.log(f"context full: cut {len(cut)} old tool results")
+  await session.log(
+      f"context full: cut {len(cut)} old tool results, {dropped} images"
+  )
   return True
 
 
@@ -348,10 +472,12 @@ async def solve(session):
     The final summary message from the model.
   """
   system, tools = SYSTEM.format(workdir=session.workdir), TOOLS
+  if VIEW_IMAGE:
+    system, tools = system + IMAGE_HINT, [*tools, IMAGE_TOOL]
   servers = mcptools.Servers(session)
   if servers:
     system += await servers.catalogue()
-    tools = [*TOOLS, mcptools.TOOL]
+    tools = [*tools, mcptools.TOOL]
   messages = [
       {"role": "system", "content": system},
       {"role": "user", "content": session.instruction},
@@ -445,11 +571,12 @@ async def solve(session):
       continue
     nudges, head, asked = 0, "", False
     messages.append(turn)
+    images = [] if VIEW_IMAGE else None
     for call in turn["tool_calls"]:
       await session.log(
           f"{call['function']['name']} {call['function']['arguments'][:200]}"
       )
-      content = await run_tool(session, call["function"], servers)
+      content = await run_tool(session, call["function"], servers, images)
       messages.append(
           {"role": "tool", "tool_call_id": call["id"], "content": content}
       )
@@ -457,5 +584,14 @@ async def solve(session):
       messages[-1][
           "content"
       ] += f"\n[{int(session.time_left() // 60)} minutes left]"
+    if images:
+      # A user message, after all the tool results: not every endpoint takes
+      # images inside a tool result.
+      messages.append({"role": "user", "content": images})
+      if images_size(messages) > IMAGES_TOTAL:
+        dropped = drop_images(
+            messages, IMAGES_TOTAL // 2, "to save space; view it again"
+        )
+        await session.log(f"image cap: removed {dropped} old images")
 
 

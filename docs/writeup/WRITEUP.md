@@ -4,9 +4,9 @@
 
 ## Headline finding
 
-On six dev tasks my harness scored 0.19 to 0.30, and every score came from the same place. PLE scores these tasks as `0.4 p + 0.6 G O'`: `p` is the share of checks passed, `O'` is design quality, and `G` is 1 only if every must-pass check is met. **`G` was 0 in all six tasks, so 60% of the marks was never in play.**
+On six dev tasks my harness scored 0.20 to 0.29, and every score came from the same place. PLE scores these tasks as `0.4 p + 0.6 G O'`: `p` is the share of checks passed, `O'` is design quality, and `G` is 1 only if every must-pass check is met. **`G` was 0 in all six tasks, in both full sets of runs, so 60% of the marks was never in play.**
 
-The surprise was why. In `seismic-diaphragm-shear` the grader found the design feasible in all seven load scenarios it tested. It still earned nothing for design, because four must-pass checks were voided: the agent had satisfied those requirements but never wrote them in the constraint register that the task asks for. The engineering was good enough; the record of it was not.
+The surprise was why. In my first Gemini run of `seismic-diaphragm-shear`, the grader found the design feasible in all seven load scenarios it tested. It still earned nothing for design, because four must-pass checks were voided: the agent had satisfied those requirements but never wrote them in the constraint register that the task asks for. The engineering was good enough; the record of it was not.
 
 Two attempts to fix this with more checking gained at most 0.01. What I learned is mostly about why checking failed.
 
@@ -14,7 +14,7 @@ Two attempts to fix this with more checking gained at most 0.01. What I learned 
 
 ![Figure 1: architecture](fig1-architecture.png)
 
-It is a small loop around one model with three tools: run a command, read a file, write a file. A fourth tool appears when a task brings its own tool server. Three choices matter:
+It is a small loop around one model with four tools: run a command, read a file, write a file, view an image. A fifth tool appears when a task brings its own tool server. Three choices matter:
 
 1. **Confirm before finishing.** A reply without a tool call normally ends a run. The harness first asks whether the task is really finished.
 2. **Review in a fresh conversation.** When the model says it is done, a new conversation starts with only the task and the final summary. It is told that the summary is a claim, not evidence, and must find and fix errors.
@@ -32,7 +32,7 @@ Each row is one run, so differences of a few hundredths may be noise.
 | + confirm before finishing, shorter call timeout | wind, MiniMax | 0.000 → **0.251** |
 | + self-review in the same conversation | wind, MiniMax | 0.251 → 0.260 |
 | + requirement sweep (not merged) | seismic, Gemini | 0.282 → **0.235** |
-| + `view_image` (not merged) | cooling water, Gemini | 0.247 → **0.292** |
+| + `view_image` (submitted) | six tasks, Gemini | mean 0.245 → 0.247 |
 
 **Asking "are you finished?" was the only clear win.** MiniMax sometimes announced its next step in plain text ("Now I'll build the solver") and stopped, leaving no deliverables. One question fixed it.
 
@@ -42,23 +42,35 @@ Each row is one run, so differences of a few hundredths may be noise.
 
 The lesson: **code can prove that an agent opened every document, but not that it noticed what was in it.**
 
-**Letting the model see was the most promising change.** Seven PDFs in `cooling-water-flush-plan` are pure scans. Without an image tool, the model spent effort on writing its own code to read them. With `view_image` it looked at images seven times, at the discharge permits, the water lab report and one pressure chart. The score rose from 0.247 to 0.292, tokens fell from 47M to 22M, and the time fell from 124 to 59 minutes. At the same price that is $6.61 instead of $15.10. The gate stayed shut, and one run cannot separate this from luck. It is not in the submitted harness, because the artifacts must come from the harness I submit and I did not have the budget to re-run all six tasks.
+**Letting the model see saved compute, not marks.** Seven PDFs in `cooling-water-flush-plan` are pure scans, and without an image tool the model wrote its own code to read them. I added `view_image` and re-ran all six tasks:
+
+| Task | Score | Minutes | Tokens (M) | Images viewed |
+|---|---|---|---|---|
+| `cooling-water-flush-plan` | 0.247 → 0.292 | 124 → 59 | 47 → 22 | 7 |
+| `mv-conveyance-study` | 0.241 → 0.261 | 62 → 75 | 25 → 40 | 0 |
+| `roof-deck-design` | 0.295 → 0.257 | 94 → 47 | 24 → 20 | 2 |
+| `seismic-diaphragm-shear` | 0.282 → 0.247 | 110 → 48 | 21 → 23 | 4 |
+| `data-hall-device-takeoff` | 0.191 → 0.226 | 98 → 114 | 68 → 54 | 110 |
+| `wind-diaphragm-shear` | 0.213 → 0.198 | 55 → 84 | 31 → 33 | 19 |
+| **Mean score, total time and tokens** | **0.245 → 0.247** | **543 → 428** | **217 → 191** | **142** |
+
+Three scores rose and three fell. `mv-conveyance-study` is a useful control: it gained 0.020 without viewing a single image, so changes of that size are noise. The two tasks that depend most on scans and drawings, cooling water and data hall, both improved, but one run each cannot prove the tool did it. I submit this version because it scored no worse and used 12% fewer tokens, most of that saving from cooling water.
 
 ## Where the marks went
 
 ![Figure 3: failure breakdown](fig3-failures.png)
 
-Four graders report enough detail to sort the failures:
+Four graders report enough detail to sort the failures of the submitted runs:
 
-- **Unrecorded requirements** appear in all four. In `mv-conveyance-study`, 29 of 39 must-pass requirements were missing from the register.
-- **Wrong numbers** also appear in all four, and in three of them they broke a must-pass check. In `roof-deck-design`, one zone was reported at 675 plf and re-derived at 993 plf, which left three panels overloaded.
-- **Format errors** were minor, such as a missing label on a drawing.
+- **Unrecorded requirements** appear in all four. In `mv-conveyance-study`, 24 of 39 must-pass requirements were missing from the register. In the seismic task, six must-pass checks were voided this way in every scenario.
+- **Wrong numbers** also appear in all four. In `roof-deck-design`, a zone's gravity load was reported as 56 psf and re-derived as 104 psf. The seismic design was cheaper than in the first run, but its wall base anchors were overloaded in six of seven scenarios.
+- **Format errors** were minor.
 
 The other two graders return almost no detail, so I leave them unsorted.
 
 ## One run beside an engineer's workflow
 
-I am a software engineer, not a licensed structural engineer. The right-hand side is my understanding of ordinary practice and has not been reviewed by a licensed engineer. The run is `seismic-diaphragm-shear`, 197 steps in 110 minutes.
+I am a software engineer, not a licensed structural engineer. The right-hand side is my understanding of ordinary practice and has not been reviewed by a licensed engineer. The run is the first Gemini run of `seismic-diaphragm-shear`, 197 steps in 110 minutes. It predates `view_image`, so its trajectory is in the git history, not in the submitted `artifacts/`. I chose it because its design was feasible and it still earned nothing for design.
 
 | Stage | The agent | An engineer |
 |---|---|---|
@@ -88,32 +100,32 @@ Two differences explain most of the lost marks.
 | Must-pass requirements credited | 85% | 76% |
 | Main errors | Embed count, units | Reported shears and wall reactions |
 
-MiniMax used the earlier self-review, so this compares two systems, not just two models. The failures still differ in kind: MiniMax slipped on counts and units, while Gemini's reported forces disagreed with the grader's re-analysis. Neither opened the gate.
+Both runs predate `view_image`, and MiniMax used the earlier self-review, so this compares two systems, not just two models. The failures still differ in kind: MiniMax slipped on counts and units, while Gemini's reported forces disagreed with the grader's re-analysis. Neither opened the gate.
 
 ## Efficiency and headroom
 
 ![Figure 2: score against compute](fig2-score-vs-compute.png)
 
-**More compute did not help, but better input might.** On the wind task, 3.6 times the tokens bought 0.01. Across the six Gemini tasks, the most token-hungry run (`data-hall-device-takeoff`, 68M) scored lowest. The one change that raised a score while cutting tokens was `view_image`.
+**More compute did not help.** On the wind task, 3.6 times the tokens bought 0.01. Among the submitted runs, the most token-hungry (`data-hall-device-takeoff`, 54M) scored second lowest.
 
-**Most tokens are repeats.** The six Gemini runs used 214.7M input tokens, 96% of them cached, because every call resends the history. In the run I measured, the average call carried about 130k tokens. I estimate that only 40% of that was visible text, and most of the rest appeared to be the model's earlier reasoning.
+**Most tokens are repeats.** The six submitted runs used 189.3M input tokens, 96% of them cached, because every call resends the history. In the run I measured, the average call carried about 130k tokens. I estimate that only 40% of that was visible text, and most of the rest appeared to be the model's earlier reasoning.
 
-**Cost.** The six tasks cost about $29.40 at the introductory price that ended on 31 December 2026, or $4.90 per task. At the standard price, which is double, that is about $9.80 per task. These figures are calculated from token counts, not from a bill.
+**Cost.** At the standard price from January 2027, the six submitted runs cost about $52.50, or $8.75 per task, against $58.80 without `view_image`. December's introductory price was half that. These figures are calculated from token counts, not from a bill.
 
-**Headroom.** The gate is worth more than any tuning below it. If the seismic run had recorded the requirements behind its four voided checks, the formula would allow at most about 0.73 instead of 0.28. That is arithmetic, not a result, and my one attempt to reach it failed.
+**Headroom.** The gate is worth more than any tuning below it. If the first seismic run had recorded the requirements behind its four voided checks, the formula would allow at most about 0.73 instead of 0.28. That is arithmetic, not a result, and my one attempt to reach it failed.
 
 ## What I would do next
 
-1. **Merge `view_image`** after repeated runs on several drawing-heavy tasks.
-2. **Log requirements on first reading**, one per row, each with its value and clause, before any design work.
-3. **Recalculate key numbers blind.** Give a fresh conversation the sources but not the answers, then compare the two in code.
-4. **Checkpoint the context.** Replace the history with written notes at about 100k tokens. I have built this, but not run it on a real task.
+1. **Log requirements on first reading**, one per row, each with its value and clause, before any design work.
+2. **Recalculate key numbers blind.** Give a fresh conversation the sources but not the answers, then compare the two in code.
+3. **Checkpoint the context.** Replace the history with written notes at about 100k tokens. I have built this, but not run it on a real task.
+4. **Repeat runs.** Three per task would show which of these differences are real.
 
 ## Limits
 
 - Only 6 of 29 dev tasks were run. Missing tasks count as 0, so the overall dev score is about 0.05.
 - I chose script-graded tasks and avoided the heavy 3D-model ones, so this is not a random sample.
-- Every result is a single run. Two more wind runs on MiniMax are left out because they did not finish: one was cancelled, and one ran out of API credit.
+- Every result is a single run per version. Two more wind runs on MiniMax are left out because they did not finish: one was cancelled, and one ran out of API credit.
 - All six tasks are graded by script, so no LLM judge affects these scores. The configured judge was Claude Opus 5.5 for the Gemini runs.
 - I used Claude Code to help develop the harness, analyse the logs and draft this writeup.
 
