@@ -4,7 +4,7 @@ An autonomous agent harness for [Physical-Engineering's Last Exam (PLE)](https:/
 
 This is an entry for the Kaggle hackathon [Google - Agent Harness on Physical-Engineering's Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam).
 
-> **Status:** scaffolding. The harness is still the unmodified `minimal` baseline from the PLE repo, split into `serve.py` and `harness.py`. No dev-set results yet.
+> **Status:** six of the 29 dev tasks run on `google-cloud/gemini-3.8-flash`, scoring 0.19 to 0.30. The harness started from the `minimal` sample in the PLE repo and adds a finish confirmation, a self-review in a fresh conversation and MCP support. Results are in `docs/PLAN.md`.
 
 ## Layout
 
@@ -16,6 +16,7 @@ This is an entry for the Kaggle hackathon [Google - Agent Harness on Physical-En
 | `taskbridge.py` | PLE serve-protocol library, vendored unchanged from the PLE samples |
 | `artifacts/` | Dev-set outputs from `eval/run.py` (committed for submission) |
 | `docs/PLAN.md` | Plan, milestones and the submission checklist |
+| `docs/writeup/` | The Kaggle writeup and its figures |
 | `docs/adr/` | Architecture decision records |
 
 ## Running it
